@@ -9,6 +9,7 @@ use Composer\Repository\CompositeRepository;
 use Composer\Repository\RepositorySet;
 use Composer\Semver\Semver;
 use Composer\Semver\VersionParser;
+use Hpbxxtr\UpgradeInteractive\Resolver\Age\CooldownPolicy;
 use Override;
 use UnexpectedValueException;
 
@@ -20,11 +21,13 @@ use function array_map;
 final readonly class AvailableVersionsResolver implements AvailableVersionsResolverInterface
 {
     /**
-     * @param RepositorySet|null $repositorySet - injected for testing; built from Composer in production
+     * @param RepositorySet|null  $repositorySet  - injected for testing; built from Composer in production
+     * @param CooldownPolicy|null $cooldownPolicy - the blocking cooldown Composer enforces; stamps per-version exemptions on targets
      */
     public function __construct(
         private Composer $composer,
         private ?RepositorySet $repositorySet = null,
+        private ?CooldownPolicy $cooldownPolicy = null,
     ) {}
 
     /**
@@ -45,6 +48,7 @@ final readonly class AvailableVersionsResolver implements AvailableVersionsResol
         $seen         = [];
         $rawVersions  = [];
         $releaseDates = [];
+        $exemptions   = [];
 
         foreach ($repoSet->findPackages($packageName) as $basePackage) {
             $rawVersion = $basePackage->getPrettyVersion();
@@ -70,12 +74,14 @@ final readonly class AvailableVersionsResolver implements AvailableVersionsResol
 
             $rawVersions[]              = $rawVersion;
             $releaseDates[$rawVersion]  = VersionTarget::releaseDateOf($basePackage);
+            $exemptions[$rawVersion]    = $this->cooldownPolicy?->isExempt($basePackage) ?? false;
         }
 
         return array_map(
             static fn (string $rawVersion): VersionTarget => VersionTarget::fromRaw(
                 $rawVersion,
                 $releaseDates[$rawVersion] ?? null,
+                $exemptions[$rawVersion] ?? false,
             ),
             Semver::rsort($rawVersions),
         );

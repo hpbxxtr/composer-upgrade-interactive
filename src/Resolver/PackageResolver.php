@@ -14,6 +14,7 @@ use Composer\Repository\CompositeRepository;
 use Composer\Repository\PlatformRepository;
 use Composer\Repository\RepositorySet;
 use Hpbxxtr\UpgradeInteractive\Core\Str;
+use Hpbxxtr\UpgradeInteractive\Resolver\Age\CooldownPolicy;
 use Override;
 use RuntimeException;
 
@@ -28,13 +29,15 @@ use function usort;
 final readonly class PackageResolver implements PackageResolverInterface
 {
     /**
-     * @param RepositorySet|null    $repositorySet  - injected for testing; built from Composer in production
+     * @param RepositorySet|null      $repositorySet      - injected for testing; built from Composer in production
      * @param PlatformRepository|null $platformRepository - injected for testing; built from config in production
+     * @param CooldownPolicy|null     $cooldownPolicy     - the blocking cooldown Composer enforces; stamps per-version exemptions on targets
      */
     public function __construct(
         private Composer $composer,
         private ?RepositorySet $repositorySet = null,
         private ?PlatformRepository $platformRepository = null,
+        private ?CooldownPolicy $cooldownPolicy = null,
     ) {}
 
     /**
@@ -124,7 +127,7 @@ final readonly class PackageResolver implements PackageResolverInterface
         if (Str::startsWith($version, 'dev-')) {
             $candidate = $versionSelector->findBestCandidate($package->getName(), $version, $bestStability);
             $target    = ($candidate !== false && $candidate->getVersion() !== $version)
-                ? VersionTarget::fromPackage($candidate) // @codeCoverageIgnore
+                ? VersionTarget::fromPackage($candidate, $this->cooldownPolicy) // @codeCoverageIgnore
                 : null;
 
             return [null, $target, null];
@@ -160,7 +163,7 @@ final readonly class PackageResolver implements PackageResolverInterface
             return null;
         }
 
-        return VersionTarget::fromPackage($candidate);
+        return VersionTarget::fromPackage($candidate, $this->cooldownPolicy);
     }
 
     private function sourceUrl(PackageInterface $package): string
