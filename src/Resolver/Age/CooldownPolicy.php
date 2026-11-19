@@ -9,6 +9,7 @@ use Composer\Policy\CooldownPolicyConfig;
 use Hpbxxtr\UpgradeInteractive\Core\Str;
 
 use function array_slice;
+use function class_exists;
 use function intdiv;
 
 /**
@@ -36,6 +37,15 @@ final readonly class CooldownPolicy
         private CooldownPolicyConfig $cooldownPolicyConfig,
         private int $periodSeconds,
     ) {}
+
+    /**
+     * Whether the running Composer knows policy.cooldown (2.11+); the plugin also runs on older 2.x.
+     */
+    public static function isSupported(): bool
+    {
+        // @phpstan-ignore brnshkr.internalUsage (::class only names the class to feature-detect Composer 2.11, nothing is called)
+        return class_exists(CooldownPolicyConfig::class);
+    }
 
     /**
      * @param CooldownPolicyConfig|null $cooldownPolicyConfig - the policy Composer would block an update with, or null when none applies
