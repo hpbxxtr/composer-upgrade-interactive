@@ -62,6 +62,12 @@ final class UpgradePrompt extends Prompt
 
     public ?BumpType $pickerBumpType = null;
 
+    /**
+     * First list line on screen while the list is taller than the terminal.
+     * Kept by the renderer between frames, so the list only scrolls when the cursor leaves it.
+     */
+    public int $listOffset = 0;
+
     /** Longest duration string the age input accepts, e.g. "12 months". */
     private const int AGE_INPUT_MAX_LENGTH = 10;
 

@@ -41,6 +41,12 @@ function stripAnsiCodes(string $s): string
     \expect($fmt->visLen("\e[1mhello\e[0m"))->toBe(5);
 });
 
+\it('visLen counts only the visible text of a hyperlink', function (): void {
+    $fmt = new AnsiFormatter();
+
+    \expect($fmt->visLen($fmt->footerLink('https://example.test/a')))->toBe(22);
+});
+
 \it('visPad pads to visual width ignoring escapes', function (): void {
     $fmt    = new AnsiFormatter();
     $padded = $fmt->visPad("\e[1mhi\e[0m", 5);

@@ -1422,3 +1422,127 @@ function ageInputPrompt(string $value, ?string $error = null): UpgradePrompt
     // The help line still mentions "a min age (7d)", so assert on the field's cursor instead.
     \expect(\stripAnsi(\renderPrompt($upgradePrompt)))->not->toContain('▏');
 });
+
+// ---------------------------------------------------------------------------
+// Viewport: the frame never outgrows the terminal
+// ---------------------------------------------------------------------------
+
+/**
+ * A prompt over $count packages (vendor/pkg-00, vendor/pkg-01, …) on a terminal $lines rows high.
+ */
+function tallPrompt(int $count, int $lines, int $activeRow = 0): UpgradePrompt
+{
+    Prompt::fake(["\n"]);
+    Prompt::terminal()->shouldReceive('lines')->andReturn($lines);
+
+    $entries = array_map(
+        static fn (int $i): OutdatedPackage => \outdatedPackageWithMinor(sprintf('vendor/pkg-%02d', $i)),
+        range(0, $count - 1),
+    );
+
+    $prompt = new UpgradePrompt($entries);
+    $prompt->prompt();
+
+    $prompt->state     = 'initial';
+    $prompt->activeRow = $activeRow;
+
+    return $prompt;
+}
+
+/**
+ * Rows the frame takes, counted the way laravel/prompts counts them before redrawing.
+ */
+function frameHeight(string $frame): int
+{
+    return count(explode(PHP_EOL, $frame));
+}
+
+/**
+ * @return list<string> package names whose list row is on screen
+ */
+function visiblePackages(string $frame): array
+{
+    preg_match_all('/^(?!.*https?:).*?(vendor\/pkg-\d\d)/m', \stripAnsi($frame), $matches);
+
+    return array_values(array_unique($matches[1]));
+}
+
+\it('keeps the frame within the terminal height when the list is taller', function (): void {
+    $frame = \renderPrompt(\tallPrompt(40, 20));
+
+    \expect(\frameHeight($frame))->toBeLessThanOrEqual(20)
+        ->and(\visiblePackages($frame))->toContain('vendor/pkg-00')
+        ->and(\visiblePackages($frame))->not->toContain('vendor/pkg-39')
+    ;
+});
+
+\it('scrolls the list to the active row when it lies below the visible part', function (): void {
+    $frame = \renderPrompt(\tallPrompt(40, 20, activeRow: 39));
+
+    \expect(\frameHeight($frame))->toBeLessThanOrEqual(20)
+        ->and(\visiblePackages($frame))->toContain('vendor/pkg-39')
+        ->and(\visiblePackages($frame))->not->toContain('vendor/pkg-00')
+    ;
+});
+
+\it('keeps the visible part steady while the cursor moves inside it', function (): void {
+    $upgradePrompt = \tallPrompt(40, 20, activeRow: 39);
+    \renderPrompt($upgradePrompt);
+
+    $upgradePrompt->activeRow = 36;
+    $frame             = \renderPrompt($upgradePrompt);
+
+    \expect(\visiblePackages($frame))->toContain('vendor/pkg-39')
+        ->and(\visiblePackages($frame))->toContain('vendor/pkg-36')
+    ;
+});
+
+\it('counts the hidden packages above and below the visible part', function (): void {
+    $frame   = \stripAnsi(\renderPrompt(\tallPrompt(40, 20, activeRow: 20)));
+    $visible = \count(\visiblePackages($frame));
+
+    \expect($frame)->toMatch('/↑ (\d+) more/')
+        ->and($frame)->toMatch('/↓ (\d+) more/')
+    ;
+
+    preg_match('/↑ (\d+) more/', $frame, $above);
+    preg_match('/↓ (\d+) more/', $frame, $below);
+
+    \expect((int) $above[1] + $visible + (int) $below[1])->toBe(40);
+});
+
+\it('renders the whole list without scroll markers when it fits', function (): void {
+    $frame = \stripAnsi(\renderPrompt(\tallPrompt(5, 24)));
+
+    \expect(\visiblePackages($frame))->toHaveCount(5)
+        ->and($frame)->not->toMatch('/[↑↓] \d+ more/')
+    ;
+});
+
+\it('still renders the active row on a terminal too small for any context', function (): void {
+    $frame = \renderPrompt(\tallPrompt(40, 6, activeRow: 20));
+
+    \expect(\visiblePackages($frame))->toContain('vendor/pkg-20');
+});
+
+\it('keeps the picker cursor visible when the version list is taller than the terminal', function (): void {
+    $upgradePrompt = \tallPrompt(3, 20, activeRow: 1);
+
+    $versions = array_map(
+        static fn (int $i): VersionTarget => VersionTarget::fromRaw('9.0.' . $i),
+        range(29, 0, -1),
+    );
+
+    $upgradePrompt->isPickerActive = true;
+    $upgradePrompt->pickerBumpType = \Hpbxxtr\UpgradeInteractive\Resolver\BumpType::Minor;
+    $upgradePrompt->pickerColumns  = [new \Hpbxxtr\UpgradeInteractive\UI\PickerColumn('9.0.x', $versions)];
+    $upgradePrompt->pickerCol      = 0;
+    $upgradePrompt->pickerRow      = 29; // 9.0.0, the last version
+
+    $frame = \renderPrompt($upgradePrompt);
+
+    \expect(\frameHeight($frame))->toBeLessThanOrEqual(20)
+        ->and(\stripAnsi($frame))->toMatch('/\b9\.0\.0\b/')
+        ->and(\stripAnsi($frame))->not->toMatch('/\b9\.0\.29\b/')
+    ;
+});

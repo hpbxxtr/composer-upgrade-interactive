@@ -15,11 +15,14 @@ use Hpbxxtr\UpgradeInteractive\Resolver\VersionTarget;
 use Laravel\Prompts\Prompt;
 use Laravel\Prompts\Themes\Default\Renderer;
 
+use function array_filter;
 use function array_map;
 use function array_slice;
+use function array_sum;
 use function count;
 use function implode;
 use function in_array;
+use function intdiv;
 use function max;
 use function min;
 use function range;
@@ -83,31 +86,58 @@ final class UpgradePromptRenderer extends Renderer
             : null;
 
         // Label + column headers
-        $this->line($indent . $this->ansiFormatter->promptLabel($upgradePrompt->label));
-        $this->line($namePad . $indent . $fromPad . $sep . $hdrCols);
+        $headLines = [
+            $indent . $this->ansiFormatter->promptLabel($upgradePrompt->label),
+            $namePad . $indent . $fromPad . $sep . $hdrCols,
+        ];
 
         $totalWidth = $this->ansiFormatter->visLen($namePad . $indent . $fromPad . $sep . $hdrCols);
         $prodLabel  = $hasProd ? $this->sectionLabel('require', $totalWidth) : null;
         $devLabel   = $hasDev ? $this->sectionLabel('require-dev', $totalWidth) : null;
 
+        // Package list: package rows and picker versions are items; section labels and spacing are not.
+        /** @var list<string> $listLines */
+        $listLines = [];
+        /** @var list<bool> $isItemLine */
+        $isItemLine  = [];
+        $focusLine   = 0;
+        $contextLine = 0;
+
         foreach ($entries as $i => $entry) {
             if ($i === 0 && $prodLabel !== null) {
-                $this->line($prodLabel);
+                $listLines[]  = $prodLabel;
+                $isItemLine[] = false;
             }
 
             if ($i === $firstDevIdx && $devLabel !== null) {
                 if ($i > 0) {
-                    $this->line('');
+                    $listLines[]  = '';
+                    $isItemLine[] = false;
                 }
 
-                $this->line($devLabel);
+                $listLines[]  = $devLabel;
+                $isItemLine[] = false;
             }
 
-            $this->line($this->renderRow($upgradePrompt, $entry, $i, $maxName, $maxFrom, $colW));
+            if ($i === $upgradePrompt->activeRow) {
+                $focusLine   = count($listLines);
+                $contextLine = $focusLine;
+            }
+
+            $listLines[]  = $this->renderRow($upgradePrompt, $entry, $i, $maxName, $maxFrom, $colW);
+            $isItemLine[] = true;
 
             if ($upgradePrompt->isPickerActive && $i === $upgradePrompt->activeRow) {
-                foreach ($this->renderPickerTable($upgradePrompt) as $pickerLine) {
-                    $this->line($pickerLine);
+                $pickerLines = $this->renderPickerTable($upgradePrompt);
+
+                if ($pickerLines !== []) {
+                    // The picker table starts with its column headers; the cursor sits on a version row below.
+                    $focusLine = count($listLines) + 1 + $upgradePrompt->pickerRow;
+                }
+
+                foreach ($pickerLines as $pickerIdx => $pickerLine) {
+                    $listLines[]  = $pickerLine;
+                    $isItemLine[] = $pickerIdx > 0;
                 }
             }
         }
@@ -149,19 +179,93 @@ final class UpgradePromptRenderer extends Renderer
             $footerLines[] = $conflictLine;
         }
 
-        if ($footerLines !== []) {
-            $this->line('');
-
-            foreach ($footerLines as $footerLine) {
-                $this->line($footerLine);
-            }
-        }
+        $footLines = $footerLines !== [] ? ['', ...$footerLines] : [];
 
         // Help
-        $this->line('');
-        $this->line($indent . $this->ansiFormatter->dim($this->helpText($upgradePrompt)));
+        $footLines[] = '';
+        $footLines[] = $indent . $this->ansiFormatter->dim($this->helpText($upgradePrompt));
+
+        $visibleListLines = $this->fitList(
+            $upgradePrompt,
+            $listLines,
+            $isItemLine,
+            $focusLine,
+            $contextLine,
+            [...$headLines, ...$footLines],
+            $indent,
+        );
+
+        foreach ([...$headLines, ...$visibleListLines, ...$footLines] as $line) {
+            $this->line($line);
+        }
 
         return (string) $this;
+    }
+
+    /**
+     * The list lines that fit between the fixed head and foot. When the list is taller
+     * than that space, a steady slice around the cursor between two "↑ N more" /
+     * "↓ N more" lines, so the frame never outgrows the terminal: laravel/prompts
+     * would otherwise cut the top off and keep only the bottom of the frame on screen.
+     *
+     * @param list<string> $listLines
+     * @param list<bool>   $isItemLine  whether each list line is a package row or picker version
+     * @param list<string> $pinnedLines head and foot lines, always shown
+     *
+     * @return list<string>
+     */
+    private function fitList(
+        UpgradePrompt $upgradePrompt,
+        array $listLines,
+        array $isItemLine,
+        int $focusLine,
+        int $contextLine,
+        array $pinnedLines,
+        string $indent,
+    ): array {
+        $terminal = UpgradePrompt::terminal();
+        $cols     = max(1, $terminal->cols());
+        $heights  = array_map(fn (string $line): int => $this->rowsOf($line, $cols), $listLines);
+
+        // laravel/prompts writes up to two blank lines above the frame and leaves the cursor on the row below it.
+        $rows = $terminal->lines()
+            - max(2 - $upgradePrompt->newLinesWritten(), 0)
+            - 1
+            - array_sum(array_map(fn (string $line): int => $this->rowsOf($line, $cols), $pinnedLines));
+
+        if (array_sum($heights) <= $rows) {
+            $upgradePrompt->listOffset = 0;
+
+            return $listLines;
+        }
+
+        $viewport                  = Viewport::fit($heights, $focusLine, $contextLine, $rows - 2, $upgradePrompt->listOffset);
+        $upgradePrompt->listOffset = $viewport->start;
+
+        $hiddenAbove = count(array_filter(array_slice($isItemLine, 0, $viewport->start)));
+        $hiddenBelow = count(array_filter(array_slice($isItemLine, $viewport->end)));
+
+        return [
+            $this->scrollMarker('↑', $hiddenAbove, $indent),
+            ...array_slice($listLines, $viewport->start, $viewport->end - $viewport->start),
+            $this->scrollMarker('↓', $hiddenBelow, $indent),
+        ];
+    }
+
+    /**
+     * "↑ 4 more" above or "↓ 12 more" below the visible slice; blank when nothing is hidden on that side.
+     */
+    private function scrollMarker(string $arrow, int $hiddenItems, string $indent): string
+    {
+        return $hiddenItems > 0 ? $indent . $this->ansiFormatter->dim($arrow . ' ' . $hiddenItems . ' more') : '';
+    }
+
+    /**
+     * Terminal rows a line takes, counting the rows it wraps onto.
+     */
+    private function rowsOf(string $line, int $cols): int
+    {
+        return max(1, intdiv($this->ansiFormatter->visLen($line) + $cols - 1, $cols));
     }
 
     private function renderRow(

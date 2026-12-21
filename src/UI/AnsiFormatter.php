@@ -54,9 +54,12 @@ final readonly class AnsiFormatter
         return "\e]8;;" . $url . "\e\\" . $text . "\e]8;;\e\\";
     }
 
+    /**
+     * Visible width: SGR codes and OSC 8 hyperlink wrappers take no columns.
+     */
     public function visLen(string $s): int
     {
-        return Str::length(Str::replace('/\e\[[0-9;]*m/', $s, ''));
+        return Str::length(Str::replace('/\e\[[0-9;]*m|\e\]8;;[^\e]*\e\\\\/', $s, ''));
     }
 
     public function visPad(string $s, int $width): string
