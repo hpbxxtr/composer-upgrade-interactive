@@ -27,3 +27,30 @@ services:
     volumes:
       - .:/var/www/html
       - ${DOCKER_COMPOSER_CACHE}:/home/app/.composer/cache
+
+  # Bun for the VitePress site in docs/. Only `make docs-*` starts it, as a one-off container.
+  bun:
+    profiles: [docs]
+    build:
+      context: conf/docker
+      dockerfile: bun.Dockerfile
+      args:
+        BUN_VERSION: "${BUN_VERSION:-1.5.0}"
+        UID: "${HOST_UID:-1000}"
+        GID: "${HOST_GID:-1000}"
+    image: "composer-upgrade-interactive/bun:${BUN_VERSION:-1.5.0}"
+    init: true
+    working_dir: /var/www/html/docs
+    environment:
+      # Same reason as for the php service: VitePress runs `git log` for `lastUpdated`.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: 'safe.directory'
+      GIT_CONFIG_VALUE_0: '/var/www/html'
+      # Kept in the project's tool cache, so `make cache-clear` removes it too.
+      BUN_INSTALL_CACHE_DIR: /var/www/html/.cache/bun
+    # Published only by `docker compose run --service-ports` (docs-dev, docs-preview).
+    ports:
+      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - .:/var/www/html
