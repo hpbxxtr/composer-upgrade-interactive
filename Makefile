@@ -44,5 +44,5 @@ include .env.local
 endif
 
 # Compose needs these from .env / .env.local.
-export DEV_PHP_VERSION DOCKER_COMPOSER_CACHE
+export PHP_VERSION DOCKER_COMPOSER_CACHE
 endif

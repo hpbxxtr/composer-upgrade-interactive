@@ -1,10 +1,18 @@
 services:
   php:
-    image: "wodby/php:${DEV_PHP_VERSION}"
+    build:
+      context: conf/docker
+      dockerfile: php.Dockerfile
+      args:
+        PHP_VERSION: "${PHP_VERSION:-8.3}"
+        # brnshkr/config's Makefile exports HOST_UID/HOST_GID; plain `docker compose` falls back to 1000.
+        UID: "${HOST_UID:-1000}"
+        GID: "${HOST_GID:-1000}"
+    image: "composer-upgrade-interactive/php:${PHP_VERSION:-8.3}"
+    init: true
     # brnshkr/config's Makefile reads the service's working_dir to know where the sources sit.
     working_dir: /var/www/html
     environment:
-      PHP_EXTENSIONS_DISABLE: 'xhprof,spx'
       # The container user does not own the bind-mounted host files, so git refuses to read
       # the repository and every composer call prints a "dubious ownership" hint and fails to
       # detect the root package version. Set safe.directory via env so no file has to be written.
@@ -18,4 +26,4 @@ services:
       retries: 3
     volumes:
       - .:/var/www/html
-      - ${DOCKER_COMPOSER_CACHE}:/home/wodby/.composer/cache
+      - ${DOCKER_COMPOSER_CACHE}:/home/app/.composer/cache
