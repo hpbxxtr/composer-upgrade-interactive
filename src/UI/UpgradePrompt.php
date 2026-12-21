@@ -160,16 +160,16 @@ final class UpgradePrompt extends Prompt
         }
 
         match (true) {
-            in_array($key, [Key::UP, Key::UP_ARROW, Key::CTRL_P], true)       => $this->moveRow(-1),
-            in_array($key, [Key::DOWN, Key::DOWN_ARROW, Key::CTRL_N], true)   => $this->moveRow(1),
-            in_array($key, [Key::LEFT, Key::LEFT_ARROW, Key::CTRL_B], true)   => $this->moveCol(-1),
-            in_array($key, [Key::RIGHT, Key::RIGHT_ARROW, Key::CTRL_F], true) => $this->moveCol(1),
-            $key === Key::SPACE                                                => $this->toggleSelection(),
-            $key === 'v'                                                       => $this->openPicker(),
-            $key === 'a'                                                       => $this->openAgeInput(),
-            $key === "\n" || $key === "\r"                                     => $this->submit(),
-            $key === Key::CTRL_C                                               => $this->cancelPrompt(),
-            default                                                            => false, // ignore unrecognised keys
+            in_array($key, [Key::UP, Key::UP_ARROW, Key::CTRL_P, 'k'], true)       => $this->moveRow(-1),
+            in_array($key, [Key::DOWN, Key::DOWN_ARROW, Key::CTRL_N, 'j'], true)   => $this->moveRow(1),
+            in_array($key, [Key::LEFT, Key::LEFT_ARROW, Key::CTRL_B, 'h'], true)   => $this->moveCol(-1),
+            in_array($key, [Key::RIGHT, Key::RIGHT_ARROW, Key::CTRL_F, 'l'], true) => $this->moveCol(1),
+            $key === Key::SPACE                                                    => $this->toggleSelection(),
+            $key === 'v'                                                           => $this->openPicker(),
+            $key === 'a'                                                           => $this->openAgeInput(),
+            $key === "\n" || $key === "\r"                                         => $this->submit(),
+            $key === Key::CTRL_C                                                   => $this->cancelPrompt(),
+            default                                                                => false, // ignore unrecognised keys
         };
     }
 
@@ -178,16 +178,16 @@ final class UpgradePrompt extends Prompt
         $this->clearBlockedReason($key);
 
         match (true) {
-            in_array($key, [Key::UP, Key::UP_ARROW, Key::CTRL_P], true)       => $this->pickerNavigate(-1),
-            in_array($key, [Key::DOWN, Key::DOWN_ARROW, Key::CTRL_N], true)   => $this->pickerNavigate(1),
-            in_array($key, [Key::RIGHT, Key::RIGHT_ARROW, Key::CTRL_F], true) => $this->pickerMoveCol(1),
-            in_array($key, [Key::LEFT, Key::LEFT_ARROW, Key::CTRL_B], true)   => $this->pickerMoveCol(-1),
-            $key === Key::SPACE                                                => $this->pickerSelect(),
-            $key === 'a'                                                       => $this->openAgeInput(),
-            $key === Key::ESCAPE                                               => $this->pickerCancel(),
-            $key === "\n" || $key === "\r"                                     => $this->submit(),
-            $key === Key::CTRL_C                                               => $this->cancelPrompt(),
-            default                                                            => false,
+            in_array($key, [Key::UP, Key::UP_ARROW, Key::CTRL_P, 'k'], true)       => $this->pickerNavigate(-1),
+            in_array($key, [Key::DOWN, Key::DOWN_ARROW, Key::CTRL_N, 'j'], true)   => $this->pickerNavigate(1),
+            in_array($key, [Key::RIGHT, Key::RIGHT_ARROW, Key::CTRL_F, 'l'], true) => $this->pickerMoveCol(1),
+            in_array($key, [Key::LEFT, Key::LEFT_ARROW, Key::CTRL_B, 'h'], true)   => $this->pickerMoveCol(-1),
+            $key === Key::SPACE                                                    => $this->pickerSelect(),
+            $key === 'a'                                                           => $this->openAgeInput(),
+            $key === Key::ESCAPE                                                   => $this->pickerCancel(),
+            $key === "\n" || $key === "\r"                                         => $this->submit(),
+            $key === Key::CTRL_C                                                   => $this->cancelPrompt(),
+            default                                                                => false,
         };
     }
 

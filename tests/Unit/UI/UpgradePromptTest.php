@@ -1347,3 +1347,78 @@ function outdatedPackageReleasedAt(string $date, string $name = 'vendor/pkg'): O
         ->and($prompt->value())->toBe([])
     ;
 });
+
+// ---------------------------------------------------------------------------
+// Vim keys
+// ---------------------------------------------------------------------------
+
+\it('pressing j and k moves the active row like DOWN and UP', function (): void {
+    Prompt::fake(['j', 'j', 'k', "\n"]);
+
+    $prompt = new UpgradePrompt([
+        \outdatedPackageWithMinor('vendor/a'),
+        \outdatedPackageWithMinor('vendor/b'),
+        \outdatedPackageWithMinor('vendor/c'),
+    ]);
+    $prompt->prompt();
+
+    \expect($prompt->activeRow)->toBe(1);
+});
+
+\it('pressing l and h moves the active column like RIGHT and LEFT', function (): void {
+    Prompt::fake(['l', 'l', 'h', "\n"]);
+
+    $pkg = new OutdatedPackage(
+        name: 'vendor/pkg',
+        current: '1.0.0',
+        currentRaw: '1.0.0',
+        patch: VersionTarget::fromRaw('1.0.1'),
+        minor: VersionTarget::fromRaw('1.1.0'),
+        major: VersionTarget::fromRaw('2.0.0'),
+        isDev: false,
+        repoUrl: '',
+    );
+    $prompt = new UpgradePrompt([$pkg]);
+    $prompt->prompt();
+
+    \expect($prompt->activeCol)->toBe(1);
+});
+
+\it('pressing j in the picker moves to the next version like DOWN', function (): void {
+    Prompt::fake(['v', 'j', Key::SPACE, "\n"]);
+
+    $mock = \Mockery::mock(AvailableVersionsResolverInterface::class);
+    $mock->shouldReceive('resolve')->once()->andReturn([VersionTarget::fromRaw('1.3.5'), VersionTarget::fromRaw('1.3.4')]);
+
+    $prompt = new UpgradePrompt([\outdatedPackageWithMinor()], availableVersionsResolver: $mock);
+    $prompt->prompt();
+
+    \expect($prompt->value())->toBe(['vendor/pkg' => '1.3.4']);
+});
+
+\it('pressing h and l in the picker switch columns like LEFT and RIGHT', function (): void {
+    // columns = [1.3.x, 1.4.x], the cursor starts on the newest (1.4.x): h goes to 1.3.x, l back
+    Prompt::fake(['v', 'h', 'l', Key::SPACE, "\n"]);
+
+    $mock = \Mockery::mock(AvailableVersionsResolverInterface::class);
+    $mock->shouldReceive('resolve')->once()->andReturn([VersionTarget::fromRaw('1.4.0'), VersionTarget::fromRaw('1.3.0')]);
+
+    $prompt = new UpgradePrompt([\outdatedPackageWithMinor()], availableVersionsResolver: $mock);
+    $prompt->prompt();
+
+    \expect($prompt->value())->toBe(['vendor/pkg' => '1.4.0']);
+});
+
+\it('pressing h at the first picker column closes the picker like LEFT', function (): void {
+    Prompt::fake(['v', 'h', "\n"]);
+
+    $mock = \Mockery::mock(AvailableVersionsResolverInterface::class);
+    $mock->shouldReceive('resolve')->once()->andReturn([VersionTarget::fromRaw('1.3.1')]);
+
+    $prompt = new UpgradePrompt([\outdatedPackageWithMinor()], availableVersionsResolver: $mock);
+    $prompt->prompt();
+
+    \expect($prompt->isPickerActive)->toBeFalse()
+        ->and($prompt->value())->toBe([])
+    ;
+});
