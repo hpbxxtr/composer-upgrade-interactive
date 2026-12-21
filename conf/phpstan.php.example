@@ -3,16 +3,14 @@
 declare(strict_types=1);
 
 use Brnshkr\Config\PhpStan;
-use Brnshkr\Config\PhpStan\Rule\NoNamedArgumentsTagRule;
+use Brnshkr\Config\PhpStan\Rule\NamedArgumentsTagRule;
 
-/** @var PhpStan $config */
+/** @var array{includes: list<non-empty-string>, parameters: array<non-empty-string, mixed>, rules: list<class-string>, services: list<array<string, mixed>>} $config */
 $config = include __DIR__ . '/phpstan.dist.php';
 
-return $config
-    // ->setEditor(PhpStan::EDITOR_VSCODE)
-    // ->setEditor(PhpStan::EDITOR_PHPSTORM)
+return PhpStan::from($config)
     ->removeRules(rules: [
-        NoNamedArgumentsTagRule::class,
+        NamedArgumentsTagRule::class,
     ])
-    ->toArray()
+    ->build()
 ;

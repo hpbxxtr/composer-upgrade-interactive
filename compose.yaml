@@ -1,6 +1,8 @@
 services:
   php:
     image: "wodby/php:${DEV_PHP_VERSION}"
+    # brnshkr/config's Makefile reads the service's working_dir to know where the sources sit.
+    working_dir: /var/www/html
     environment:
       PHP_EXTENSIONS_DISABLE: 'xhprof,spx'
       # The container user does not own the bind-mounted host files, so git refuses to read

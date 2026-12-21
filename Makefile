@@ -3,6 +3,8 @@
 #--- core
 
 PWD := .
+# The brnshkr/config Makefile runs the tools in this Compose service (it defaults to php-app/bun-app).
+APP_SERVICE := php
 PHP_COMPOSER := docker compose exec php composer
 PHP_STAN := docker compose exec php vendor/bin/phpstan
 PHP_CS_FIXER := docker compose exec php vendor/bin/php-cs-fixer
@@ -29,17 +31,18 @@ endef
 # `composer install`. Fall back to conf/Makefile so the Docker lifecycle targets
 # (up, vendors, bash) are available on a fresh clone.
 ifneq ($(wildcard $(PWD)/vendor/brnshkr/config/conf/Makefile),)
+# brnshkr/config loads .env and .env.local itself and exports their variables.
 include ./vendor/brnshkr/config/conf/Makefile
 else
 include ./conf/Makefile
-endif
-
 include .env
 
 # Guarded rather than `-include`: `.env.local` is gitignored, and a plain `-include` of a
-# missing file makes make try to remake it, which trips the brnshkr/config .DEFAULT handler.
+# missing file makes make try to remake it.
 ifneq ($(wildcard .env.local),)
 include .env.local
 endif
 
-export
+# Compose needs these from .env / .env.local.
+export DEV_PHP_VERSION DOCKER_COMPOSER_CACHE
+endif

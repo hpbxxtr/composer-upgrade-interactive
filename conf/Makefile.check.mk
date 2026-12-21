@@ -25,7 +25,7 @@ php-cs-fix-group-by-rule: #~~ runs php-cs-fixer dry-run and groups violations by
 		| sort -rn
 
 phpstan-group-by-rule: #~~ runs phpstan and groups errors by rule identifier (sorted by count)
-	@make -s phpstan > ${PHPSTAN_OUTPUT_FILE} || true
+	@make -s phpstan-dry-run > ${PHPSTAN_OUTPUT_FILE} || true
 	@cat ${PHPSTAN_OUTPUT_FILE} \
 		| grep '^Identifier: ' \
 		| sed 's/^Identifier: //' \
@@ -60,11 +60,15 @@ check-php-cs-fix: #~~ runs php-cs-fixer in dry-run mode to check for possible co
 
 check-phpstan: #~~ runs phpstan to check for possible code issues
 	$(call print_section,RUN PHPSTAN)
+	@make -s phpstan-dry-run || true
+
+check-phpstan-fix: #~~ runs phpstan, applies the fixes it can make, then reports what is left
+	$(call print_section,RUN PHPSTAN --fix)
 	@make -s phpstan || true
 
 check-php: check-rector check-php-cs check-phpstan #~~ checks code style and static analysis on php scope
 
-check-php-fix: check-rector-fix check-php-cs-fix check-phpstan #~~ checks and fixes code style and static analysis on php scope
+check-php-fix: check-rector-fix check-php-cs-fix check-phpstan-fix #~~ checks and fixes code style and static analysis on php scope
 
 check-composer-audit: #~~ runs composer audit to check for vulnerable composer dependencies
 	$(call print_section,RUN COMPOSER AUDIT)
