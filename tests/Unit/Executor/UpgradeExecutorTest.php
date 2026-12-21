@@ -421,7 +421,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
         return true;
     };
 
-    (new UpgradeExecutor(\makeComposer(), $io, $application, confirm: $confirm, composerFile: \makeProjectFiles()))
+    (new UpgradeExecutor(\makeComposer(), $io, $application, isConfirmed: $confirm, composerFile: \makeProjectFiles()))
         ->execute(['vendor/a' => '1.3.0', 'vendor/b' => '2.0.0'])
     ;
 
@@ -447,7 +447,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
         ->withArgs(static fn (string $msg): bool => str_contains($msg, 'composer update vendor/pkg --with-all-dependencies --minimal-changes'))
     ;
 
-    (new UpgradeExecutor(\makeComposer(), $io, $application, confirm: static fn (): bool => true, composerFile: \makeProjectFiles()))
+    (new UpgradeExecutor(\makeComposer(), $io, $application, isConfirmed: static fn (): bool => true, composerFile: \makeProjectFiles()))
         ->execute(['vendor/pkg' => '1.3.0'])
     ;
 });
@@ -467,7 +467,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
     $io->shouldReceive('writeError')->once()->withArgs(static fn (string $msg): bool => str_contains($msg, 'Update cancelled'));
     $io->shouldReceive('writeError')->once()->withArgs(static fn (string $msg): bool => str_contains($msg, 'Restored'));
 
-    (new UpgradeExecutor(\makeComposer(), $io, $application, confirm: static fn (): bool => false, composerFile: $composerFile))
+    (new UpgradeExecutor(\makeComposer(), $io, $application, isConfirmed: static fn (): bool => false, composerFile: $composerFile))
         ->execute(['vendor/pkg' => '1.3.0'])
     ;
 
@@ -486,7 +486,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
     $io = \makeIO();
     $io->shouldReceive('writeError')->once()->withArgs(static fn (string $msg): bool => str_contains($msg, 'composer update failed'));
 
-    (new UpgradeExecutor(\makeComposer(), $io, $application, confirm: $confirm, composerFile: \makeProjectFiles()))
+    (new UpgradeExecutor(\makeComposer(), $io, $application, isConfirmed: $confirm, composerFile: \makeProjectFiles()))
         ->execute(['vendor/pkg' => '1.3.0'])
     ;
 });
@@ -519,7 +519,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
         return true;
     };
 
-    (new UpgradeExecutor(\makeComposer(), $io, $application, confirm: $confirm, composerFile: \makeProjectFiles()))
+    (new UpgradeExecutor(\makeComposer(), $io, $application, isConfirmed: $confirm, composerFile: \makeProjectFiles()))
         ->execute(['vendor/pkg' => '1.3.0'])
     ;
 
@@ -538,7 +538,7 @@ function isUpdateWith(InputInterface $input, array $flags): bool
         ->andReturn(0)
     ;
 
-    (new UpgradeExecutor(\makeComposer(), \makeIO(), $application, confirm: static fn (): bool => true, composerFile: \makeProjectFiles()))
+    (new UpgradeExecutor(\makeComposer(), \makeIO(), $application, isConfirmed: static fn (): bool => true, composerFile: \makeProjectFiles()))
         ->execute(['vendor/pkg' => '1.3.0'])
     ;
 });

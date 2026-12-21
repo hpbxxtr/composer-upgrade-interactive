@@ -23,8 +23,8 @@ use function min;
 final readonly class Viewport
 {
     /**
-     * @param int $start first visible line
-     * @param int $end   line after the last visible one
+     * @param int $start - first visible line
+     * @param int $end   - line after the last visible one
      */
     private function __construct(
         public int $start,
@@ -32,11 +32,11 @@ final readonly class Viewport
     ) {}
 
     /**
-     * @param list<int> $heights terminal rows each line takes
-     * @param int       $focus   line that must stay visible (the cursor)
-     * @param int       $context earlier line to keep visible with the focus while both fit, e.g. the row a picker belongs to
-     * @param int       $rows    terminal rows available; fewer than one counts as one
-     * @param int       $offset  first visible line of the previous frame
+     * @param list<int> $heights - terminal rows each line takes
+     * @param int       $focus   - line that must stay visible (the cursor)
+     * @param int       $context - earlier line to keep visible with the focus while both fit, e.g. the row a picker belongs to
+     * @param int       $rows    - terminal rows available; fewer than one counts as one
+     * @param int       $offset  - first visible line of the previous frame
      */
     public static function fit(array $heights, int $focus, int $context, int $rows, int $offset): self
     {

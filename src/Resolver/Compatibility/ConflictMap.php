@@ -10,7 +10,7 @@ namespace Hpbxxtr\UpgradeInteractive\Resolver\Compatibility;
 final readonly class ConflictMap
 {
     /**
-     * @param array<string, array<string, list<ConflictReason>>> $data  name → versionRaw → reasons
+     * @param array<array-key, array<array-key, list<ConflictReason>>> $data  - name → versionRaw → reasons
      */
     public function __construct(private array $data = []) {}
 
@@ -45,7 +45,7 @@ final readonly class ConflictMap
      * Returns a new ConflictMap with additional (package, version) entries merged in.
      * Existing entries for the same pair are overwritten by the incoming data.
      *
-     * @param array<string, array<string, list<ConflictReason>>> $extra
+     * @param array<array-key, array<array-key, list<ConflictReason>>> $extra
      */
     public function withMerged(array $extra): self
     {

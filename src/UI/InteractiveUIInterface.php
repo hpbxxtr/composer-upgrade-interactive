@@ -14,7 +14,7 @@ interface InteractiveUIInterface
     /**
      * @param list<OutdatedPackage> $entries
      *
-     * @return array<string, string> package name => raw version tag
+     * @return array<array-key, string> package name => raw version tag
      */
     public function ask(array $entries): array;
 

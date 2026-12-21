@@ -25,7 +25,7 @@ final readonly class AgeThresholdResolver
     public const string EXTRA_OPTION = 'minimum-release-age';
 
     /**
-     * @param array<array-key, mixed> $extra root package "extra" section
+     * @param array<array-key, mixed> $extra - root package "extra" section
      *
      * @throws InvalidArgumentException when either source holds a malformed value
      */

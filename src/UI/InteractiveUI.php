@@ -30,7 +30,7 @@ final readonly class InteractiveUI implements InteractiveUIInterface
     /**
      * @param list<OutdatedPackage> $entries
      *
-     * @return array<string, string> package name => raw version tag
+     * @return array<array-key, string> package name => raw version tag
      */
     #[Override]
     public function ask(array $entries): array

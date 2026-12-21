@@ -19,16 +19,16 @@ use Override;
  */
 final class CompatibilityChecker implements CompatibilityCheckerInterface
 {
-    /** @var array<string, array<string, PackageInterface|null>> name → versionRaw → metadata */
+    /** @var array<array-key, array<array-key, PackageInterface|null>> name → versionRaw → metadata */
     private array $metadataCache = [];
 
     private readonly RepositorySet $repositorySet;
 
     /**
-     * @param RepositorySet|null        $repositorySet    Injected for testing; built from Composer in production.
-     * @param array<string, string>     $installedVersions name → versionRaw for all installed packages;
+     * @param RepositorySet|null        $repositorySet    - injected for testing; built from Composer in production
+     * @param array<array-key, string>     $installedVersions - name → versionRaw for all installed packages;
      *                                                     built by the caller from the local Composer repository.
-     *                                                     Defaults to empty (tests and environments without Composer context).
+     *                                                     Defaults to empty (tests and environments without Composer context)
      */
     public function __construct(
         private readonly Composer $composer,
@@ -39,9 +39,9 @@ final class CompatibilityChecker implements CompatibilityCheckerInterface
     }
 
     /**
-     * @param array<string, VersionSelection> $selections  other selections, excluding $packageName
+     * @param array<array-key, VersionSelection> $selections  - other selections, excluding $packageName
      * @return list<ConflictReason>  empty = compatible
-     * @throws \UnexpectedValueException if a Link was constructed without a prettyConstraint
+     * @throws \UnexpectedValueException when a Link was constructed without a prettyConstraint
      */
     #[Override]
     public function checkCandidate(
@@ -52,7 +52,7 @@ final class CompatibilityChecker implements CompatibilityCheckerInterface
         $conflicts = [];
 
         // Build effective world: installed base + selection overrides, excluding the candidate itself
-        /** @var array<string, string> $effectiveWorld */
+        /** @var array<array-key, string> $effectiveWorld */
         $effectiveWorld = $this->installedVersions;
 
         foreach ($selections as $selName => $sel) {
@@ -85,8 +85,9 @@ final class CompatibilityChecker implements CompatibilityCheckerInterface
         }
 
         // Backward: check every package in the effective world against the candidate
-        foreach ($effectiveWorld as $worldPkgName => $worldPkgVersion) {
-            $isInstalled = !isset($selections[$worldPkgName]);
+        foreach ($effectiveWorld as $worldKey => $worldPkgVersion) {
+            $worldPkgName = (string) $worldKey;
+            $isInstalled  = !isset($selections[$worldPkgName]);
             $meta        = $this->fetchMetadata($worldPkgName, $worldPkgVersion);
 
             foreach ($meta?->getRequires() ?? [] as $depName => $link) {
@@ -115,7 +116,7 @@ final class CompatibilityChecker implements CompatibilityCheckerInterface
      */
     public function computeInitialConflicts(array $entries): ConflictMap
     {
-        /** @var array<string, array<string, list<ConflictReason>>> $data */
+        /** @var array<array-key, array<array-key, list<ConflictReason>>> $data */
         $data = [];
 
         foreach ($entries as $entry) {

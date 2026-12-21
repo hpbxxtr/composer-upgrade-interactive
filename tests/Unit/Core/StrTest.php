@@ -136,3 +136,15 @@ use Hpbxxtr\UpgradeInteractive\Core\Str;
         ->and($result[1])->toBe('vendor/pkg')
     ;
 });
+
+\it('joins pieces with a glue', function (): void {
+    \expect(Str::join(' and ', ['a', 'b', 'c']))->toBe('a and b and c')
+        ->and(Str::join(',', []))->toBe('')
+    ;
+});
+
+\it('splits a string at a separator', function (): void {
+    \expect(Str::split('.', '1.2.3'))->toBe(['1', '2', '3'])
+        ->and(Str::split('.', 'no-dot'))->toBe(['no-dot'])
+    ;
+});

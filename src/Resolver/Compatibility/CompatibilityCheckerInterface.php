@@ -15,9 +15,9 @@ interface CompatibilityCheckerInterface
     /**
      * Check whether one candidate version is compatible with a set of existing selections.
      *
-     * @param array<string, VersionSelection> $selections  other selections, excluding $packageName
+     * @param array<array-key, VersionSelection> $selections  - other selections, excluding $packageName
      * @return list<ConflictReason>  empty = compatible
-     * @throws \UnexpectedValueException if a Link was constructed without a prettyConstraint
+     * @throws \UnexpectedValueException when a Link was constructed without a prettyConstraint
      */
     public function checkCandidate(
         string $packageName,

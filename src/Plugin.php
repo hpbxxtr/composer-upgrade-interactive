@@ -12,6 +12,8 @@ use Composer\Plugin\PluginInterface;
 use Override;
 
 /**
+ * Composer plugin entry point; registers {@see CommandProvider}, which adds the upgrade-interactive command.
+ *
  * @api
  */
 final class Plugin implements Capable, PluginInterface

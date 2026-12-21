@@ -20,7 +20,7 @@ final class ComposeUrlResolver extends AbstractUrlResolver
     private readonly array $resolvers;
 
     /**
-     * @param list<UrlResolverInterface>|null $resolvers  Null uses the default GitHub/GitLab/Packagist chain.
+     * @param list<UrlResolverInterface>|null $resolvers  - null uses the default GitHub/GitLab/Packagist chain
      */
     public function __construct(OutdatedPackage $outdatedPackage, ?array $resolvers = null)
     {

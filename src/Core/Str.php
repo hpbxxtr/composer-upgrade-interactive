@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Hpbxxtr\UpgradeInteractive\Core;
 
+use function explode;
+use function implode;
 use function max;
 use function mb_str_pad;
 use function mb_strlen;
@@ -58,6 +60,26 @@ final class Str
         return mb_substr($string, 0, max(0, self::length($string) - $count));
     }
 
+    /**
+     * @param list<string> $pieces
+     */
+    public static function join(string $glue, array $pieces): string
+    {
+        // @phpstan-ignore symplify.forbiddenFuncCall (Avoid using symfony/string)
+        return implode($glue, $pieces);
+    }
+
+    /**
+     * @param non-empty-string $separator
+     *
+     * @return non-empty-list<string>
+     */
+    public static function split(string $separator, string $string): array
+    {
+        // @phpstan-ignore symplify.forbiddenFuncCall (Avoid using symfony/string)
+        return explode($separator, $string);
+    }
+
     public static function lower(string $string): string
     {
         // @phpstan-ignore symplify.forbiddenFuncCall (Avoid using symfony/string)
@@ -88,7 +110,6 @@ final class Str
         return preg_replace($pattern, $replacement, $string) ?? $string;
     }
 
-    // @phpstan-ignore brnshkr.boolishPrefix (conventional name for this utility — prefix rules don't apply to generic string helpers)
     public static function startsWith(string $string, string $needle): bool
     {
         // @phpstan-ignore symplify.forbiddenFuncCall (Avoid using symfony/string)

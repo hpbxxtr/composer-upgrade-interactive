@@ -10,6 +10,8 @@ use Hpbxxtr\UpgradeInteractive\Command\UpgradeInteractiveCommand;
 use Override;
 
 /**
+ * Hands Composer the commands this plugin adds.
+ *
  * @api
  */
 final class CommandProvider implements CommandProviderCapability

@@ -29,7 +29,6 @@ use function array_map;
 use function array_reverse;
 use function array_values;
 use function count;
-use function explode;
 use function in_array;
 use function max;
 use function min;
@@ -45,7 +44,7 @@ final class UpgradePrompt extends Prompt
     public int $activeCol = 0;
 
     /**
-     * @var array<string, VersionSelection|null>
+     * @var array<array-key, VersionSelection|null>
      */
     public array $selections;
 
@@ -88,14 +87,14 @@ final class UpgradePrompt extends Prompt
     /** Parser message for the current age input; null while it is valid. */
     public ?string $ageInputError = null;
 
-    /** @var array<string, bool> versionRaw → isCompatible */
+    /** @var array<array-key, bool> versionRaw → isCompatible */
     public array $pickerVersionCompatibility = [];
 
     private ?string $pickerPackageName = null;
 
     private ?VersionSelection $versionSelection = null;
 
-    /** @var array<string, list<VersionTarget>> key: "packageName|bumpType" */
+    /** @var array<array-key, list<VersionTarget>> key: "packageName|bumpType" */
     private array $versionCache = [];
 
     /**
@@ -124,7 +123,7 @@ final class UpgradePrompt extends Prompt
     }
 
     /**
-     * @return array<string, string> package name => raw version tag
+     * @return array<array-key, string> package name => raw version tag
      */
     #[Override]
     public function value(): array
@@ -323,7 +322,7 @@ final class UpgradePrompt extends Prompt
             : $this->defaultPosition($pickerCols);
 
         if ($this->compatibilityChecker instanceof CompatibilityCheckerInterface) {
-            /** @var array<string, VersionSelection> $otherSelections */
+            /** @var array<array-key, VersionSelection> $otherSelections */
             $otherSelections = array_filter(
                 $this->selections,
                 static fn (?VersionSelection $versionSelection, string $k): bool => $versionSelection instanceof VersionSelection && $k !== $entry->name,
@@ -332,7 +331,7 @@ final class UpgradePrompt extends Prompt
 
             $this->pickerVersionCompatibility = [];
 
-            /** @var array<string, list<ConflictReason>> $pickerConflictData */
+            /** @var array<array-key, list<ConflictReason>> $pickerConflictData */
             $pickerConflictData = [];
 
             foreach ($versions as $version) {
@@ -579,13 +578,13 @@ final class UpgradePrompt extends Prompt
             return;
         }
 
-        /** @var array<string, array<string, list<ConflictReason>>> $data */
+        /** @var array<array-key, array<array-key, list<ConflictReason>>> $data */
         $data = [];
 
         foreach ($this->entries as $entry) {
             $name = $entry->name;
 
-            /** @var array<string, VersionSelection> $otherSelections */
+            /** @var array<array-key, VersionSelection> $otherSelections */
             $otherSelections = array_filter(
                 $this->selections,
                 static fn (?VersionSelection $versionSelection, string $k): bool => $versionSelection instanceof VersionSelection && $k !== $name,
@@ -628,7 +627,7 @@ final class UpgradePrompt extends Prompt
     }
 
     /**
-     * @param list<VersionTarget> $versions newest-first
+     * @param list<VersionTarget> $versions - newest-first
      * @return list<PickerColumn>
      */
     private function buildPickerColumns(BumpType $bumpType, array $versions): array
@@ -638,7 +637,7 @@ final class UpgradePrompt extends Prompt
         $currentVers  = [];
 
         foreach ($versions as $version) {
-            $parts = explode('.', $version->version);
+            $parts = Str::split('.', $version->version);
             $label = $bumpType === BumpType::Major
                 ? $parts[0] . '.x'
                 : $parts[0] . '.' . ($parts[1] ?? '?') . '.x';

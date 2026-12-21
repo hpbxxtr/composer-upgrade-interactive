@@ -20,7 +20,6 @@ use function array_map;
 use function array_slice;
 use function array_sum;
 use function count;
-use function implode;
 use function in_array;
 use function intdiv;
 use function max;
@@ -69,7 +68,7 @@ final class UpgradePromptRenderer extends Renderer
 
         $namePad = Str::repeat(' ', 4 + $maxName);
         $fromPad = Str::repeat(' ', $maxFrom);
-        $hdrCols = implode($sep, array_map(
+        $hdrCols = Str::join($sep, array_map(
             fn (BumpType $bumpType): string => $this->ansiFormatter->visPad($this->ansiFormatter->columnHeader($bumpType->value), $colW + 2),
             BumpType::cases(),
         ));
@@ -98,25 +97,25 @@ final class UpgradePromptRenderer extends Renderer
         // Package list: package rows and picker versions are items; section labels and spacing are not.
         /** @var list<string> $listLines */
         $listLines = [];
-        /** @var list<bool> $isItemLine */
-        $isItemLine  = [];
+        /** @var list<bool> $itemLineFlags */
+        $itemLineFlags  = [];
         $focusLine   = 0;
         $contextLine = 0;
 
         foreach ($entries as $i => $entry) {
             if ($i === 0 && $prodLabel !== null) {
                 $listLines[]  = $prodLabel;
-                $isItemLine[] = false;
+                $itemLineFlags[] = false;
             }
 
-            if ($i === $firstDevIdx && $devLabel !== null) {
+            if ($i === $firstDevIdx) {
                 if ($i > 0) {
                     $listLines[]  = '';
-                    $isItemLine[] = false;
+                    $itemLineFlags[] = false;
                 }
 
                 $listLines[]  = $devLabel;
-                $isItemLine[] = false;
+                $itemLineFlags[] = false;
             }
 
             if ($i === $upgradePrompt->activeRow) {
@@ -125,7 +124,7 @@ final class UpgradePromptRenderer extends Renderer
             }
 
             $listLines[]  = $this->renderRow($upgradePrompt, $entry, $i, $maxName, $maxFrom, $colW);
-            $isItemLine[] = true;
+            $itemLineFlags[] = true;
 
             if ($upgradePrompt->isPickerActive && $i === $upgradePrompt->activeRow) {
                 $pickerLines = $this->renderPickerTable($upgradePrompt);
@@ -137,7 +136,7 @@ final class UpgradePromptRenderer extends Renderer
 
                 foreach ($pickerLines as $pickerIdx => $pickerLine) {
                     $listLines[]  = $pickerLine;
-                    $isItemLine[] = $pickerIdx > 0;
+                    $itemLineFlags[] = $pickerIdx > 0;
                 }
             }
         }
@@ -188,7 +187,7 @@ final class UpgradePromptRenderer extends Renderer
         $visibleListLines = $this->fitList(
             $upgradePrompt,
             $listLines,
-            $isItemLine,
+            $itemLineFlags,
             $focusLine,
             $contextLine,
             [...$headLines, ...$footLines],
@@ -209,15 +208,15 @@ final class UpgradePromptRenderer extends Renderer
      * would otherwise cut the top off and keep only the bottom of the frame on screen.
      *
      * @param list<string> $listLines
-     * @param list<bool>   $isItemLine  whether each list line is a package row or picker version
-     * @param list<string> $pinnedLines head and foot lines, always shown
+     * @param list<bool>   $itemLineFlags  - whether each list line is a package row or picker version
+     * @param list<string> $pinnedLines - head and foot lines, always shown
      *
      * @return list<string>
      */
     private function fitList(
         UpgradePrompt $upgradePrompt,
         array $listLines,
-        array $isItemLine,
+        array $itemLineFlags,
         int $focusLine,
         int $contextLine,
         array $pinnedLines,
@@ -242,8 +241,8 @@ final class UpgradePromptRenderer extends Renderer
         $viewport                  = Viewport::fit($heights, $focusLine, $contextLine, $rows - 2, $upgradePrompt->listOffset);
         $upgradePrompt->listOffset = $viewport->start;
 
-        $hiddenAbove = count(array_filter(array_slice($isItemLine, 0, $viewport->start)));
-        $hiddenBelow = count(array_filter(array_slice($isItemLine, $viewport->end)));
+        $hiddenAbove = count(array_filter(array_slice($itemLineFlags, 0, $viewport->start)));
+        $hiddenBelow = count(array_filter(array_slice($itemLineFlags, $viewport->end)));
 
         return [
             $this->scrollMarker('↑', $hiddenAbove, $indent),
@@ -306,7 +305,7 @@ final class UpgradePromptRenderer extends Renderer
             return sprintf('%s %s %s  %s%s%s', $cursor, $check, $nameStr, $fromStr, $sep, $pickerLabel);
         }
 
-        $cols = implode($sep, array_map(
+        $cols = Str::join($sep, array_map(
             function (BumpType $bumpType) use ($upgradePrompt, $outdatedPackage, $focusedBump, $selectedK, $colW): string {
                 $target = $outdatedPackage->target($bumpType);
 
@@ -379,7 +378,7 @@ final class UpgradePromptRenderer extends Renderer
             $headers[] = $this->ansiFormatter->visPad($this->ansiFormatter->dim('── ' . $col->label . ' ──'), $colWidths[$cIdx] ?? 0);
         }
 
-        $lines   = [$indent . implode($sep, $headers)];
+        $lines   = [$indent . Str::join($sep, $headers)];
         $maxRows = max(array_map(static fn (PickerColumn $pickerColumn): int => count($pickerColumn->versions), $columns));
 
         foreach (range(0, $maxRows - 1) as $rowIdx) {
@@ -406,7 +405,7 @@ final class UpgradePromptRenderer extends Renderer
                 );
             }
 
-            $lines[] = $indent . implode($sep, $cells);
+            $lines[] = $indent . Str::join($sep, $cells);
         }
 
         return $lines;
@@ -638,7 +637,9 @@ final class UpgradePromptRenderer extends Renderer
 
         // Phase 1: conflicts for selected packages other than the active entry,
         // filtered to exclude any conflict that mentions the active entry.
-        foreach ($upgradePrompt->selections as $selPkgName => $selection) {
+        foreach ($upgradePrompt->selections as $selectionKey => $selection) {
+            $selPkgName = (string) $selectionKey;
+
             if ($selection === null) {
                 continue;
             }
@@ -693,7 +694,7 @@ final class UpgradePromptRenderer extends Renderer
      * Format a single conflict footer line, adapting the suffix to whether the conflict involves
      * an installed-only package (as opposed to a cross-selection conflict).
      *
-     * @param list<string> $updatableNames package names that appear in the outdated-packages list
+     * @param list<string> $updatableNames - package names that appear in the outdated-packages list
      */
     private function formatConflictLine(
         ConflictReason $conflictReason,

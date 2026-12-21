@@ -40,7 +40,7 @@ final readonly class Duration
     /**
      * Accepts "7d", "2 w", "3months", "1y" and a bare integer (days).
      *
-     * @throws InvalidArgumentException on malformed input or an unknown unit
+     * @throws InvalidArgumentException when the input is malformed or names an unknown unit
      */
     public static function parse(string $value): self
     {

@@ -20,7 +20,7 @@ use function array_map;
 final readonly class AvailableVersionsResolver implements AvailableVersionsResolverInterface
 {
     /**
-     * @param RepositorySet|null $repositorySet Injected for testing; built from Composer in production.
+     * @param RepositorySet|null $repositorySet - injected for testing; built from Composer in production
      */
     public function __construct(
         private Composer $composer,

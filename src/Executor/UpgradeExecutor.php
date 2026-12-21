@@ -22,7 +22,6 @@ use function array_map;
 use function array_merge;
 use function array_values;
 use function count;
-use function implode;
 use function sprintf;
 
 use const PHP_EOL;
@@ -64,20 +63,20 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
     private const int DEPENDENCY_RESOLUTION_FAILED = 2;
 
     /**
-     * @param (Closure(string): bool)|null $confirm asks the user a yes/no question; without it a
-     *                                              failed update is never retried
-     * @param string|null $composerFile path of the root composer.json; defaults to Composer's own lookup
+     * @param (Closure(string): bool)|null $isConfirmed - asks the user a yes/no question; without it a
+     *                                                  failed update is never retried
+     * @param string|null $composerFile - path of the root composer.json; defaults to Composer's own lookup
      */
     public function __construct(
         private Composer $composer,
         private IOInterface $io,
         private ?Application $application = null,
-        private ?Closure $confirm = null,
+        private ?Closure $isConfirmed = null,
         private ?string $composerFile = null,
     ) {}
 
     /**
-     * @param array<string, string> $selections package name => raw version tag
+     * @param array<array-key, string> $selections - package name => raw version tag
      *
      * @throws \Exception
      */
@@ -94,7 +93,7 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
 
         try {
             $isUpgraded = $this->didRequire($application, $selections, $constraintType)
-                && $this->didUpdate($application, array_keys($selections));
+                && $this->didUpdate($application, array_map(static fn (int|string $name): string => (string) $name, array_keys($selections)));
         } catch (Throwable $throwable) {
             $composerFileBackup->restore();
 
@@ -108,14 +107,14 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
         $restored = $composerFileBackup->restore();
 
         if ($restored !== []) {
-            $this->io->writeError(sprintf('<comment>Restored %s to the state before the upgrade.</comment>', implode(' and ', $restored)));
+            $this->io->writeError(sprintf('<comment>Restored %s to the state before the upgrade.</comment>', Str::join(' and ', $restored)));
         }
     }
 
     /**
      * Writes the new constraints with `composer require --no-update`, prod and dev separately.
      *
-     * @param array<string, string> $selections package name => raw version tag
+     * @param array<array-key, string> $selections - package name => raw version tag
      *
      * @throws \Exception
      */
@@ -136,7 +135,7 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
         }
 
         foreach ([0 => $prod, 1 => $dev] as $isDev => $group) {
-            /** @var array<string, string> $group */
+            /** @var array<array-key, string> $group */
             if ($group === []) {
                 continue;
             }
@@ -147,7 +146,7 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
 
             $prefix   = $constraintType === ConstraintType::Caret ? '^' : '';
             $packages = array_map(
-                static fn (string $name, string $ver): string => $name . ':' . $prefix . Str::trimStart($ver, 'v'),
+                static fn (int|string $name, string $ver): string => $name . ':' . $prefix . Str::trimStart($ver, 'v'),
                 array_keys($group),
                 array_values($group),
             );
@@ -186,11 +185,11 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
             $flags = $this->supportedFlags($application, $updateTry['flags']);
 
             if ($try > 0) {
-                if (!$this->confirm instanceof Closure) {
+                if (!$this->isConfirmed instanceof Closure) {
                     break;
                 }
 
-                if (!$this->isNextTryConfirmed($this->confirm, $updateTry['explanation'], $packages, $flags)) {
+                if (!$this->isNextTryConfirmed($updateTry['explanation'], $packages, $flags)) {
                     $this->io->writeError('<comment>Update cancelled.</comment>');
 
                     return false;
@@ -224,21 +223,20 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
     }
 
     /**
-     * @param Closure(string): bool $confirm
-     * @param list<string>          $packages
-     * @param list<string>          $flags
+     * @param list<string> $packages
+     * @param list<string> $flags
      */
-    private function isNextTryConfirmed(Closure $confirm, string $explanation, array $packages, array $flags): bool
+    private function isNextTryConfirmed(string $explanation, array $packages, array $flags): bool
     {
-        $this->io->write(implode(PHP_EOL, [
+        $this->io->write(Str::join(PHP_EOL, [
             '',
             '<comment>Composer could not resolve the dependencies with these options.</comment>',
             $explanation,
-            '  <info>composer update ' . implode(' ', array_merge($packages, $flags)) . '</info>',
+            '  <info>composer update ' . Str::join(' ', array_merge($packages, $flags)) . '</info>',
             '',
         ]));
 
-        return $confirm('Run this update?');
+        return $this->isConfirmed instanceof Closure && ($this->isConfirmed)('Run this update?');
     }
 
     /**
@@ -260,7 +258,7 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
     }
 
     /**
-     * @param array<string, mixed> $args
+     * @param array<array-key, mixed> $args
      *
      * @throws \Exception
      */

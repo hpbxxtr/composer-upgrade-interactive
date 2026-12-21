@@ -10,7 +10,7 @@ namespace Hpbxxtr\UpgradeInteractive\Executor;
 interface UpgradeExecutorInterface
 {
     /**
-     * @param array<string, string> $selections package name => raw version tag
+     * @param array<array-key, string> $selections - package name => raw version tag
      *
      * @throws \Exception
      */

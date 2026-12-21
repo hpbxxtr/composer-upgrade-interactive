@@ -30,10 +30,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
+ * The `hpbxxtr:upgrade-interactive` command (aliases `h:ui`, `upgrade-interactive`): lists the outdated
+ * direct dependencies, lets the user pick target versions, then writes and installs them.
+ *
  * @api
  */
 final class UpgradeInteractiveCommand extends BaseCommand
 {
+    /**
+     * @internal test seam; Composer builds the command without arguments through {@see \Hpbxxtr\UpgradeInteractive\CommandProvider}
+     */
     public function __construct(
         private readonly ?PackageResolverInterface $packageResolver = null,
         private readonly ?InteractiveUIInterface $interactiveUI = null,
@@ -136,7 +142,7 @@ final class UpgradeInteractiveCommand extends BaseCommand
 
         try {
             $constraintType  = $isCaret ? ConstraintType::Caret : ConstraintType::Exact;
-            $upgradeExecutor = $this->upgradeExecutor ?? new UpgradeExecutor($this->requireComposer(), $io, confirm: $ui->isConfirmed(...));
+            $upgradeExecutor = $this->upgradeExecutor ?? new UpgradeExecutor($this->requireComposer(), $io, isConfirmed: $ui->isConfirmed(...));
             $upgradeExecutor->execute($selections, $constraintType);
         } catch (Throwable $throwable) {
             $io->writeError('<error>' . $throwable->getMessage() . '</error>');
@@ -150,7 +156,7 @@ final class UpgradeInteractiveCommand extends BaseCommand
     /**
      * CLI option first, then the root package's extra section.
      *
-     * @throws InvalidArgumentException on a malformed threshold
+     * @throws InvalidArgumentException when the threshold is malformed
      */
     private function resolveAgeThreshold(InputInterface $input): ?Duration
     {
@@ -164,7 +170,7 @@ final class UpgradeInteractiveCommand extends BaseCommand
     }
 
     /**
-     * @return array<string, string>
+     * @return array<array-key, string>
      */
     private static function collectInstalledVersions(Composer $composer): array
     {
@@ -172,11 +178,11 @@ final class UpgradeInteractiveCommand extends BaseCommand
             array_keys($composer->getPackage()->getRequires()),
             array_keys($composer->getPackage()->getDevRequires()),
         );
-        $isDirectDep = array_flip($directDepNames);
+        $directDepSet = array_flip($directDepNames);
         $result      = [];
 
         foreach ($composer->getRepositoryManager()->getLocalRepository()->getPackages() as $basePackage) {
-            if (isset($isDirectDep[$basePackage->getName()])) {
+            if (isset($directDepSet[$basePackage->getName()])) {
                 $result[$basePackage->getName()] = $basePackage->getPrettyVersion();
             }
         }

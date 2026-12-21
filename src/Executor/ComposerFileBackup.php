@@ -51,7 +51,7 @@ final readonly class ComposerFileBackup
         $filesystem = new Filesystem();
         $restored   = [];
 
-        foreach ([$this->composerFile => $this->composerContent, $this->lockFile => $this->lockContent] as $path => $content) {
+        foreach ([[$this->composerFile, $this->composerContent], [$this->lockFile, $this->lockContent]] as [$path, $content]) {
             if ($content !== null) {
                 $filesystem->dumpFile($path, $content);
                 $restored[] = $path;
