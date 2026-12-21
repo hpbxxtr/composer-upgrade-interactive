@@ -59,4 +59,10 @@ final readonly class InteractiveUI implements InteractiveUIInterface
 
         return $isConfirmed ? $result : [];
     }
+
+    #[Override]
+    public function isConfirmed(string $label): bool
+    {
+        return confirm(label: $label, default: true);
+    }
 }

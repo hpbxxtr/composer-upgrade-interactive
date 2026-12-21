@@ -15,8 +15,9 @@
 6. **Age gate** — when a minimum release age is configured, versions younger than the threshold are
    marked `⊘` and refuse selection. See [Minimum release age](/guide/minimum-release-age).
 7. **Apply** — writes updated constraints to `composer.json` (exact version by default, caret range
-   with `--caret`) then runs `composer update --with-all-dependencies` for all selected packages in
-   one pass.
+   with `--caret`) then runs `composer update` for all selected packages in one pass. When the
+   dependencies cannot be resolved, it offers wider tries one at a time and asks before each; on
+   failure it restores `composer.json` and `composer.lock`. See [Applying](/guide/usage#applying).
 
 ## Conflict detection
 

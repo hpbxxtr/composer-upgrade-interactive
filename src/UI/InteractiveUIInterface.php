@@ -17,4 +17,9 @@ interface InteractiveUIInterface
      * @return array<string, string> package name => raw version tag
      */
     public function ask(array $entries): array;
+
+    /**
+     * Ask a yes/no question; Enter answers yes.
+     */
+    public function isConfirmed(string $label): bool;
 }

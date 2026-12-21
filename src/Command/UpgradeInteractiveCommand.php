@@ -136,7 +136,7 @@ final class UpgradeInteractiveCommand extends BaseCommand
 
         try {
             $constraintType  = $isCaret ? ConstraintType::Caret : ConstraintType::Exact;
-            $upgradeExecutor = $this->upgradeExecutor ?? new UpgradeExecutor($this->requireComposer(), $io);
+            $upgradeExecutor = $this->upgradeExecutor ?? new UpgradeExecutor($this->requireComposer(), $io, confirm: $ui->isConfirmed(...));
             $upgradeExecutor->execute($selections, $constraintType);
         } catch (Throwable $throwable) {
             $io->writeError('<error>' . $throwable->getMessage() . '</error>');

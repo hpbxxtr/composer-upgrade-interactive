@@ -44,3 +44,16 @@ afterEach(function (): void {
 
     \expect($ui->ask([$outdatedPackage]))->toBe([]);
 });
+
+\it('confirms a question with Enter, defaulting to yes', function (): void {
+    Prompt::fake(["\n"]);
+
+    \expect((new InteractiveUI())->isConfirmed('Run this update?'))->toBeTrue();
+    Prompt::assertOutputContains('Run this update?');
+});
+
+\it('declines a question with n', function (): void {
+    Prompt::fake(['n', "\n"]);
+
+    \expect((new InteractiveUI())->isConfirmed('Run this update?'))->toBeFalse();
+});

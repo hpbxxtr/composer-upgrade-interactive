@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Hpbxxtr\UpgradeInteractive\Executor;
 
+use Closure;
 use Composer\Composer;
 use Composer\Console\Application;
+use Composer\Factory;
 use Composer\IO\IOInterface;
 use Hpbxxtr\UpgradeInteractive\Core\Str;
+use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
+use Throwable;
 
+use function array_filter;
 use function array_flip;
 use function array_keys;
 use function array_map;
+use function array_merge;
 use function array_values;
 use function count;
+use function implode;
 use function sprintf;
 
 use const PHP_EOL;
@@ -25,10 +32,48 @@ use const PHP_EOL;
  */
 final readonly class UpgradeExecutor implements UpgradeExecutorInterface
 {
+    /**
+     * Update tries, from the narrowest to the widest. The first one only unlocks the selected
+     * packages, so every other locked version stays (and stays exempt from Composer's cooldown and
+     * advisory blocking). Each later try is offered only after the previous one could not resolve
+     * the dependencies, and only once the user confirms it.
+     *
+     * @var list<array{flags: list<string>, explanation: string}>
+     */
+    private const array UPDATE_TRIES = [
+        [
+            'flags'       => [],
+            'explanation' => '',
+        ],
+        [
+            'flags'       => ['--with-dependencies', '--minimal-changes'],
+            'explanation' => 'The next try also lets the dependencies of the selected packages change, as few as possible:',
+        ],
+        [
+            'flags'       => ['--with-all-dependencies', '--minimal-changes'],
+            'explanation' => 'The last try also lets dependencies change that composer.json requires directly, as few as possible:',
+        ],
+    ];
+
+    private const string MINIMAL_CHANGES = '--minimal-changes';
+
+    /**
+     * Exit code of `composer update` when the dependencies cannot be resolved. Composer names it
+     * Installer::ERROR_DEPENDENCY_RESOLUTION_FAILED only from 2.2 on; the plugin supports 2.0+.
+     */
+    private const int DEPENDENCY_RESOLUTION_FAILED = 2;
+
+    /**
+     * @param (Closure(string): bool)|null $confirm asks the user a yes/no question; without it a
+     *                                              failed update is never retried
+     * @param string|null $composerFile path of the root composer.json; defaults to Composer's own lookup
+     */
     public function __construct(
         private Composer $composer,
         private IOInterface $io,
         private ?Application $application = null,
+        private ?Closure $confirm = null,
+        private ?string $composerFile = null,
     ) {}
 
     /**
@@ -42,6 +87,40 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
         $count = count($selections);
         $this->io->write(PHP_EOL . sprintf('<info>Updating %d package(s)…</info>', $count) . PHP_EOL);
 
+        $application = $this->application ?? new Application();
+        $application->setAutoExit(false);
+
+        $composerFileBackup = ComposerFileBackup::capture($this->composerFile ?? Factory::getComposerFile());
+
+        try {
+            $isUpgraded = $this->didRequire($application, $selections, $constraintType)
+                && $this->didUpdate($application, array_keys($selections));
+        } catch (Throwable $throwable) {
+            $composerFileBackup->restore();
+
+            throw $throwable;
+        }
+
+        if ($isUpgraded) {
+            return;
+        }
+
+        $restored = $composerFileBackup->restore();
+
+        if ($restored !== []) {
+            $this->io->writeError(sprintf('<comment>Restored %s to the state before the upgrade.</comment>', implode(' and ', $restored)));
+        }
+    }
+
+    /**
+     * Writes the new constraints with `composer require --no-update`, prod and dev separately.
+     *
+     * @param array<string, string> $selections package name => raw version tag
+     *
+     * @throws \Exception
+     */
+    private function didRequire(Application $application, array $selections, ConstraintType $constraintType): bool
+    {
         // Split into prod / dev by checking root package requires
         $devSet = array_flip(array_keys($this->composer->getPackage()->getDevRequires()));
 
@@ -55,10 +134,6 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
                 $prod[$name] = $version;
             }
         }
-
-        $application = $this->application ?? new Application();
-        $application->setAutoExit(false);
-        $consoleOutput = new ConsoleOutput();
 
         foreach ([0 => $prod, 1 => $dev] as $isDev => $group) {
             /** @var array<string, string> $group */
@@ -87,30 +162,113 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
                 $args['--dev'] = true;
             }
 
-            $input = new ArrayInput($args);
-            $input->setInteractive(false);
-
-            if ($application->run($input, $consoleOutput) !== 0) {
+            if ($this->run($application, $args) !== 0) {
                 $this->io->writeError('<error>composer require failed.</error>');
 
-                return;
+                return false;
             }
         }
 
-        // Force a fresh composer.json read so the update step sees the
-        // constraints that require --no-update just wrote to disk.
-        $application->resetComposer();
+        return true;
+    }
 
-        // Run composer update for all selected packages
-        $input = new ArrayInput([
-            'command'                 => 'update',
-            'packages'                => array_keys($selections),
-            '--with-all-dependencies' => true,
-        ]);
-        $input->setInteractive(false);
+    /**
+     * Runs `composer update` for the selected packages, widening the update step by step while the
+     * dependencies cannot be resolved and the user agrees to the next try.
+     *
+     * @param list<string> $packages
+     *
+     * @throws \Exception
+     */
+    private function didUpdate(Application $application, array $packages): bool
+    {
+        foreach (self::UPDATE_TRIES as $try => $updateTry) {
+            $flags = $this->supportedFlags($application, $updateTry['flags']);
 
-        if ($application->run($input, $consoleOutput) !== 0) {
-            $this->io->writeError('<error>composer update failed.</error>');
+            if ($try > 0) {
+                if (!$this->confirm instanceof Closure) {
+                    break;
+                }
+
+                if (!$this->isNextTryConfirmed($this->confirm, $updateTry['explanation'], $packages, $flags)) {
+                    $this->io->writeError('<comment>Update cancelled.</comment>');
+
+                    return false;
+                }
+            }
+
+            // Force a fresh composer.json read so the update sees the constraints that
+            // require --no-update just wrote to disk.
+            $application->resetComposer();
+
+            $args = ['command' => 'update', 'packages' => $packages];
+
+            foreach ($flags as $flag) {
+                $args[$flag] = true;
+            }
+
+            $exitCode = $this->run($application, $args);
+
+            if ($exitCode === 0) {
+                return true;
+            }
+
+            if ($exitCode !== self::DEPENDENCY_RESOLUTION_FAILED) {
+                break;
+            }
         }
+
+        $this->io->writeError('<error>composer update failed.</error>');
+
+        return false;
+    }
+
+    /**
+     * @param Closure(string): bool $confirm
+     * @param list<string>          $packages
+     * @param list<string>          $flags
+     */
+    private function isNextTryConfirmed(Closure $confirm, string $explanation, array $packages, array $flags): bool
+    {
+        $this->io->write(implode(PHP_EOL, [
+            '',
+            '<comment>Composer could not resolve the dependencies with these options.</comment>',
+            $explanation,
+            '  <info>composer update ' . implode(' ', array_merge($packages, $flags)) . '</info>',
+            '',
+        ]));
+
+        return $confirm('Run this update?');
+    }
+
+    /**
+     * `--minimal-changes` arrived in Composer 2.7; leave it out on older versions instead of failing.
+     *
+     * @param list<string> $flags
+     *
+     * @return list<string>
+     *
+     * @throws CommandNotFoundException
+     */
+    private function supportedFlags(Application $application, array $flags): array
+    {
+        if ($flags === [] || $application->find('update')->getDefinition()->hasOption('minimal-changes')) {
+            return $flags;
+        }
+
+        return array_values(array_filter($flags, static fn (string $flag): bool => $flag !== self::MINIMAL_CHANGES));
+    }
+
+    /**
+     * @param array<string, mixed> $args
+     *
+     * @throws \Exception
+     */
+    private function run(Application $application, array $args): int
+    {
+        $arrayInput = new ArrayInput($args);
+        $arrayInput->setInteractive(false);
+
+        return $application->run($arrayInput, new ConsoleOutput());
     }
 }

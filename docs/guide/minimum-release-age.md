@@ -55,8 +55,8 @@ release date.
   omits the field; such targets show `release date unknown`.
 - Units are fixed lengths: `1w` = 7 days, `1m` = 30 days, `1y` = 365 days. Calendar arithmetic would
   make the cutoff depend on the day the command runs.
-- The threshold applies to the **direct** dependencies listed in the table. Applying the upgrades
-  runs `composer update --with-all-dependencies`, so transitive dependencies still resolve to their
-  newest matching versions — Composer offers no knob to constrain them.
+- The threshold applies to the **direct** dependencies listed in the table. When applying the
+  upgrades has to change transitive dependencies (see [Applying](/guide/usage#applying)), they
+  resolve to their newest matching versions — Composer offers no knob to constrain them.
 - Packagist reports the tag publication time. Re-tagging a release resets it. Treat this as a
   cooldown, not a supply-chain guarantee.

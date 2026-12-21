@@ -36,8 +36,23 @@ GitLab or Packagist.
 
 ## Applying
 
-On `enter` the plugin writes the new constraints to `composer.json` and then runs
-`composer update --with-all-dependencies` once for every selected package.
+On `enter` the plugin writes the new constraints to `composer.json` and then runs one
+`composer update` for the selected packages. Every other package keeps its locked version, which
+also keeps it out of reach of Composer's cooldown and security-advisory blocking.
+
+When Composer cannot resolve the dependencies that way, the plugin prints the next, wider try and
+asks before it runs it:
+
+1. `composer update <selected>`
+2. `composer update <selected> --with-dependencies --minimal-changes`
+3. `composer update <selected> --with-all-dependencies --minimal-changes`
+
+`--minimal-changes` (Composer 2.7+) changes only the dependencies that have to change. On older
+Composer versions the flag is left out.
+
+If you decline a try, the last try fails, or the update fails for any other reason (a network error,
+for example), the plugin restores `composer.json` and `composer.lock` to their state before the
+upgrade.
 
 By default an **exact** version is written:
 
