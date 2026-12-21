@@ -37,9 +37,12 @@ Press `a` to edit the threshold without restarting. The field opens prefilled wi
 type any duration the option accepts, then `enter` to apply, `esc` to discard, `Ctrl+U` to clear.
 An empty value turns the gate off. An unparsable value keeps the field open and shows why.
 
+The field sits in the footer; the help line at the bottom of the screen lists its keys:
+
 ```
-  min age  ▸ 2w▏
-           type a duration (7d · 2w · 3m · 1y) · enter apply · esc cancel · ctrl+u clear · empty = off
+  min age  2w▏
+
+  type a duration (7d · 2w · 3m · 1y) · enter apply · esc cancel · ctrl+u clear · empty = off
 ```
 
 Tightening the threshold drops selections it no longer allows; loosening it makes previously blocked
@@ -56,7 +59,12 @@ release date.
 - Units are fixed lengths: `1w` = 7 days, `1m` = 30 days, `1y` = 365 days. Calendar arithmetic would
   make the cutoff depend on the day the command runs.
 - The threshold applies to the **direct** dependencies listed in the table. When applying the
-  upgrades has to change transitive dependencies (see [Applying](/guide/usage#applying)), they
-  resolve to their newest matching versions — Composer offers no knob to constrain them.
+  upgrades has to change transitive dependencies (see [Applying](/guide/usage#applying)), the
+  plugin's threshold does not reach them; only Composer's own
+  [`config.policy.cooldown`](https://getcomposer.org/doc/06-config.md#cooldown) does, if the
+  project sets one.
+- The plugin does not read `config.policy.cooldown`. If your project sets one, use a minimum
+  release age at least as long as its period. Otherwise the table can offer a version that
+  Composer's cooldown then holds back, and the update fails.
 - Packagist reports the tag publication time. Re-tagging a release resets it. Treat this as a
   cooldown, not a supply-chain guarantee.

@@ -2,10 +2,10 @@
 
 ## Requirements
 
-- PHP **8.3+**
-- Composer **2.x**
+- PHP **8.3+** with `ext-mbstring` (needed by `laravel/prompts`)
+- Composer **2.3+**
 
-Composer 1.x is not supported — the plugin targets `composer-plugin-api ^2.0`.
+Older Composer versions are not supported: the plugin requires `composer-plugin-api ^2.3`.
 
 ## Install
 

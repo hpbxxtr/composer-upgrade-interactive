@@ -27,20 +27,20 @@
 
 
 - **Patch / minor / major** columns per package — choose exactly how far to upgrade each one
-- **Full version picker** — press `v` on any cell to browse all available stable versions in an inline multi-column list and pin an exact release
+- **Full version picker** — press `v` on any cell to browse every stable version for that bump level in an inline multi-column list and pin an exact release
 - **Live compatibility checking** — conflicting versions are marked with `!` as you navigate; the footer explains which dependency chain is broken and whether it originates from the current upgrade selection or from an already-installed package
 - **Minimum release age** — gate out releases published minutes ago, project-wide or per run
 - **require and require-dev** sections rendered separately
 - **Abandoned package warnings** with replacement suggestions
-- **Comparison and release URLs** in the footer for whichever bump type or version is focused (GitHub, GitLab, Packagist)
+- **Compare and release links** in the footer for whichever bump type or version is focused (github.com, gitlab.com, Packagist for everything else)
 - **Full keyboard navigation** — arrow keys, vim (`hjkl`), and Emacs (`Ctrl+P/N/B/F`) bindings
 
 ---
 
 ## 📋 Requirements
 
-- PHP **8.3+**
-- Composer **2.x**
+- PHP **8.3+** with `ext-mbstring`
+- Composer **2.3+**
 
 ---
 
@@ -72,7 +72,7 @@ composer h:ui
 
 Aliases: `composer hpbxxtr:upgrade-interactive` · `composer upgrade-interactive`
 
-Navigate to a package, move across the patch/minor/major columns with the arrow keys, press `space` to select the latest version for that bump level, or press `v` to open an inline picker and choose any specific stable release. Press `enter` to confirm and apply.
+Navigate to a package, move across the patch/minor/major columns with the arrow keys, press `space` to select the latest version for that bump level, or press `v` to open an inline picker and choose any specific stable release. Press `enter` and confirm to apply.
 
 ---
 
@@ -86,7 +86,7 @@ Full docs live at **[hpbxxtr.github.io/composer-upgrade-interactive][docs-url]**
 - [How it works][docs-how-it-works-url] — resolution, conflict detection, apply
 - [CLI reference][docs-cli-url] · [Configuration reference][docs-configuration-url]
 
-The site is built with [VitePress](https://vitepress.dev) from [`docs/`](docs) and deployed to GitHub Pages on release. To preview it locally:
+The site is built with [VitePress](https://vitepress.dev) from [`docs/`](docs) and deployed to GitHub Pages on release. To preview it locally (runs in Docker, no Node or Bun needed on the host):
 
 ```bash
 make docs-dev

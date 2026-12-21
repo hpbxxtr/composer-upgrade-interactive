@@ -23,7 +23,7 @@ features:
   - title: Patch / minor / major columns
     details: One row per outdated package, three bump columns. Choose exactly how far to move each dependency instead of taking whatever composer update resolves.
   - title: Full version picker
-    details: Press v on any cell to browse every available stable version in an inline multi-column list and pin an exact release.
+    details: Press v on any cell to browse every stable version for that bump level in an inline multi-column list and pin an exact release.
   - title: Live compatibility checking
     details: Conflicting versions are marked with ! as you navigate. The footer names the broken dependency chain and whether it comes from your selection or from an already-installed package.
   - title: Minimum release age
@@ -32,8 +32,8 @@ features:
     details: Both sections are rendered separately, so a dev-only bump never hides among production dependencies.
   - title: Abandoned package warnings
     details: Abandoned packages are flagged in place, with the replacement Packagist suggests.
-  - title: Comparison and release URLs
-    details: The footer carries a compare or release link for whichever bump type or version is focused — GitHub, GitLab and Packagist.
+  - title: Compare and release links
+    details: The footer carries a compare and a release link for whichever bump type or version is focused — github.com and gitlab.com, Packagist for everything else.
   - title: Full keyboard navigation
     details: Arrow keys, vim (hjkl) and Emacs (Ctrl+P/N/B/F) bindings all work.
 ---

@@ -11,18 +11,23 @@
 | `space` | Toggle selection (latest version for the focused bump) |
 | `v` | Open the version picker for the focused cell |
 | `a` | Edit the [minimum release age](/guide/minimum-release-age) |
-| `enter` | Confirm and apply upgrades |
-| `Ctrl+C` | Cancel |
+| `enter` | Finish selecting; asks `Upgrade N packages?` before anything is written |
+| `Ctrl+C` | Abort the run (exit code `1`, nothing written) |
+
+`←` / `→` only visit the bump columns the package has and wrap around at either end. Moving to
+another row puts the focus back on its first column.
 
 ## Version picker
 
 | Key | Action |
 |---|---|
-| `↑` / `↓` | Navigate versions within the current column |
-| `←` / `→` | Switch between version columns (oldest left, newest right) |
+| `↑` / `↓` / `k` / `j` / `Ctrl+P` / `Ctrl+N` | Navigate versions within the current column |
+| `←` / `→` / `h` / `l` / `Ctrl+B` / `Ctrl+F` | Switch between version columns (oldest left, newest right; the cursor starts on the newest) |
 | `space` | Select the highlighted version and close the picker |
 | `a` | Edit the minimum release age |
-| `esc` / `←` at the first column | Close the picker without changing the selection |
+| `esc` / `←` / `h` at the first column | Close the picker without changing the selection |
+| `enter` | Finish selecting, as in normal mode |
+| `Ctrl+C` | Abort the run |
 
 ## Age input
 
@@ -32,3 +37,6 @@
 | `esc` | Discard and keep the previous threshold |
 | `backspace` / `Ctrl+H` | Delete the character before the cursor |
 | `Ctrl+U` | Clear the field |
+| `Ctrl+C` | Abort the run |
+
+The field takes up to 10 characters.

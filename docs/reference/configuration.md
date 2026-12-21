@@ -20,7 +20,7 @@ All configuration lives under a single key in the root `composer.json`.
 - **Default:** none — the gate is off
 - **CLI equivalent:** `--min-age=<duration>` (always wins over this value)
 
-Blocks selection of versions published less recently than the threshold. `0` disables the gate.
+Blocks selection of versions published more recently than the threshold. `0` disables the gate.
 Behaviour is described in [Minimum release age](/guide/minimum-release-age).
 
 An integer is read as a number of days, so these two are equivalent:
@@ -30,11 +30,13 @@ An integer is read as a number of days, so these two are equivalent:
 { "minimum-release-age": "14d" }
 ```
 
-Any other JSON type is rejected:
+`null` counts as not set. Any other JSON type aborts with exit code `1`:
 
 ```
 extra.hpbxxtr-upgrade-interactive.minimum-release-age must be a string or an integer number of days.
 ```
+
+If `extra.hpbxxtr-upgrade-interactive` itself is not an object, the whole section is ignored.
 
 ## Duration syntax
 

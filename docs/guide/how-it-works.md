@@ -1,15 +1,20 @@
 # How it works
 
-1. **Resolution** — iterates the local Composer repository via internal Composer APIs and finds the
-   best available patch, minor and major target for every direct dependency.
+1. **Resolution** — iterates the installed packages via internal Composer APIs and finds the best
+   available patch, minor and major target for every direct dependency. Targets respect the
+   platform (PHP version, extensions, `config.platform`) and the project's minimum stability.
 2. **Initial compatibility check** — before the TUI opens, every candidate version is checked against
    the currently installed package set. Conflicting versions are pre-marked with `!` when the table
    first renders.
 3. **Table** — one row per outdated package, three columns for patch / minor / major. Cells marked
    `!` indicate conflicts with the current state; the footer explains the broken dependency chain.
-4. **Version picker** — pressing `v` on any cell fetches all stable releases for that bump level from
-   Packagist and renders them as a side-by-side column picker, grouped by series (e.g. `1.4.x`,
-   `1.3.x`). Each version is checked for compatibility before the picker opens.
+4. **Version picker** — pressing `v` on any cell fetches every stable release for that bump level
+   from the project's configured repositories and renders them as a side-by-side column picker,
+   oldest series left, newest right, newest version on top. Patch and minor versions are grouped by
+   series (`1.3.x`, `1.4.x`), major versions by major (`2.x`, `3.x`; every `0.x` major lands in one
+   `0.x` column). Each version is checked
+   for compatibility before the picker opens. Unlike the columns, the picker does not filter by
+   platform, so it can list versions your PHP version or extensions cannot install.
 5. **Live conflict recheck** — every time a selection changes, all visible versions are re-evaluated
    against the updated effective world (see below).
 6. **Age gate** — when a minimum release age is configured, versions younger than the threshold are
