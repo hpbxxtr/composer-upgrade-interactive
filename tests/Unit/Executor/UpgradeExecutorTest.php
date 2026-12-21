@@ -474,6 +474,33 @@ function isUpdateWith(InputInterface $input, array $flags): bool
     \expect(file_get_contents($composerFile))->toBe('{"orig":true}');
 });
 
+\it('restores the files, says so and rethrows when the question about the next try is cancelled', function (): void {
+    $composerFile = \makeProjectFiles();
+
+    $application = \makeApp();
+    $application->shouldReceive('run')->once()->ordered()->andReturnUsing(static function () use ($composerFile): int {
+        file_put_contents($composerFile, '{"changed":true}');
+
+        return 0;
+    });
+    $application->shouldReceive('run')->once()->ordered()->andReturn(2);
+
+    $io = \makeIO();
+    $io->shouldReceive('writeError')->once()->withArgs(static fn (string $msg): bool => str_contains($msg, 'Restored'));
+
+    $executor = new UpgradeExecutor(
+        \makeComposer(),
+        $io,
+        $application,
+        isConfirmed: static fn (): bool => throw new \RuntimeException('Update cancelled.'),
+        composerFile: $composerFile,
+    );
+
+    \expect(static fn () => $executor->execute(['vendor/pkg' => '1.3.0']))->toThrow(\RuntimeException::class, 'Update cancelled.')
+        ->and(file_get_contents($composerFile))->toBe('{"orig":true}')
+    ;
+});
+
 \it('does not retry when the update fails for another reason than unresolvable dependencies', function (): void {
     $application = \makeApp();
     $application->shouldReceive('run')->once()->ordered()->andReturn(0); // require

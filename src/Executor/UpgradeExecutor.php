@@ -13,6 +13,7 @@ use Hpbxxtr\UpgradeInteractive\Core\Str;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Throwable;
 
 use function array_filter;
@@ -95,7 +96,8 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
             $isUpgraded = $this->didRequire($application, $selections, $constraintType)
                 && $this->didUpdate($application, array_map(static fn (int|string $name): string => (string) $name, array_keys($selections)));
         } catch (Throwable $throwable) {
-            $composerFileBackup->restore();
+            // Also the way out when the user presses Ctrl+C at the question about the next try.
+            $this->restore($composerFileBackup);
 
             throw $throwable;
         }
@@ -104,6 +106,14 @@ final readonly class UpgradeExecutor implements UpgradeExecutorInterface
             return;
         }
 
+        $this->restore($composerFileBackup);
+    }
+
+    /**
+     * @throws IOException when a file cannot be written back
+     */
+    private function restore(ComposerFileBackup $composerFileBackup): void
+    {
         $restored = $composerFileBackup->restore();
 
         if ($restored !== []) {

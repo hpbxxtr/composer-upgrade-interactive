@@ -9,6 +9,8 @@ use Hpbxxtr\UpgradeInteractive\Resolver\AvailableVersionsResolverInterface;
 use Hpbxxtr\UpgradeInteractive\Resolver\Compatibility\CompatibilityCheckerInterface;
 use Hpbxxtr\UpgradeInteractive\Resolver\Compatibility\ConflictMap;
 use Hpbxxtr\UpgradeInteractive\Resolver\OutdatedPackage;
+use Hpbxxtr\UpgradeInteractive\UI\Exception\UpgradeCancelledException;
+use Laravel\Prompts\Prompt;
 use Override;
 
 use function count;
@@ -60,9 +62,21 @@ final readonly class InteractiveUI implements InteractiveUIInterface
         return $isConfirmed ? $result : [];
     }
 
+    /**
+     * Asked while the upgrade runs, after composer.json was already changed: Ctrl+C must not end
+     * the process here, or the caller never gets to restore the files.
+     *
+     * @throws UpgradeCancelledException when the user presses Ctrl+C
+     */
     #[Override]
     public function isConfirmed(string $label): bool
     {
-        return confirm(label: $label, default: true);
+        Prompt::cancelUsing(static fn (): never => throw new UpgradeCancelledException('Update cancelled.'));
+
+        try {
+            return confirm(label: $label, default: true);
+        } finally {
+            Prompt::cancelUsing(null);
+        }
     }
 }
