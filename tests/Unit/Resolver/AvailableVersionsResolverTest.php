@@ -141,6 +141,53 @@ function makeAvailRepoSet(array $packages): RepositorySet
 });
 
 // ---------------------------------------------------------------------------
+// 0.x versions: the first non-zero segment is the major one, as in the columns
+// ---------------------------------------------------------------------------
+
+/**
+ * @return list<CompletePackage>
+ */
+function zeroMajorPackages(): array
+{
+    return [
+        \makeAvailPackage('vendor/pkg', '1.0.0'),
+        \makeAvailPackage('vendor/pkg', '0.13.0'),
+        \makeAvailPackage('vendor/pkg', '0.12.0'),
+        \makeAvailPackage('vendor/pkg', '0.11.2'),
+        \makeAvailPackage('vendor/pkg', '0.11.1'),
+        \makeAvailPackage('vendor/pkg', '0.11.0'),
+    ];
+}
+
+\it('lists the next 0.x minors as major versions of a 0.x package', function (): void {
+    $resolver = new AvailableVersionsResolver(\Mockery::mock(Composer::class), \makeAvailRepoSet(\zeroMajorPackages()));
+    $result   = $resolver->resolve('vendor/pkg', '0.11.0', BumpType::Major);
+
+    \expect(array_map(static fn (VersionTarget $versionTarget): string => $versionTarget->version, $result))
+        ->toBe(['1.0.0', '0.13.0', '0.12.0'])
+    ;
+});
+
+\it('lists the 0.x patches as minor versions of a 0.x package', function (): void {
+    $resolver = new AvailableVersionsResolver(\Mockery::mock(Composer::class), \makeAvailRepoSet(\zeroMajorPackages()));
+    $result   = $resolver->resolve('vendor/pkg', '0.11.0', BumpType::Minor);
+
+    \expect(array_map(static fn (VersionTarget $versionTarget): string => $versionTarget->version, $result))
+        ->toBe(['0.11.2', '0.11.1'])
+    ;
+});
+
+\it('lists only fourth-segment releases as patch versions of a 0.x package', function (): void {
+    $packages = [...\zeroMajorPackages(), \makeAvailPackage('vendor/pkg', '0.11.0.1')];
+    $resolver = new AvailableVersionsResolver(\Mockery::mock(Composer::class), \makeAvailRepoSet($packages));
+    $result   = $resolver->resolve('vendor/pkg', '0.11.0', BumpType::Patch);
+
+    \expect(array_map(static fn (VersionTarget $versionTarget): string => $versionTarget->version, $result))
+        ->toBe(['0.11.0.1'])
+    ;
+});
+
+// ---------------------------------------------------------------------------
 // v-prefixed raw version tags
 // ---------------------------------------------------------------------------
 

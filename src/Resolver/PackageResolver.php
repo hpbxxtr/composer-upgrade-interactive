@@ -20,7 +20,6 @@ use RuntimeException;
 use function array_flip;
 use function array_keys;
 use function array_merge;
-use function substr_count;
 use function usort;
 
 /**
@@ -28,9 +27,6 @@ use function usort;
  */
 final readonly class PackageResolver implements PackageResolverInterface
 {
-    /** Mirrors Composer ShowCommand's major-only upper bound sentinel. */
-    private const string MAJOR_UPPER_BOUND = '9999999-dev';
-
     /**
      * @param RepositorySet|null    $repositorySet  Injected for testing; built from Composer in production.
      * @param PlatformRepository|null $platformRepository Injected for testing; built from config in production.
@@ -135,15 +131,15 @@ final readonly class PackageResolver implements PackageResolverInterface
         }
 
         // Skip versions where a stability suffix precedes the first dot — the Composer
-        // path-repository sentinel '9999999-dev' is the primary case. computePatchConstraint()
+        // path-repository sentinel '9999999-dev' is the primary case. BumpConstraint::patch()
         // would pad it to '9999999-dev.0.0', which Composer cannot parse as a constraint.
         if (Preg::isMatch('{^\d+-}', $version)) {
             return [null, null, null];
         }
 
-        $patchTarget = $this->candidateTarget($versionSelector, $package->getName(), $this->computePatchConstraint($version), $version, $bestStability);
-        $minorTarget = $this->candidateTarget($versionSelector, $package->getName(), '^' . $version, $version, $bestStability);
-        $majorConstraint = $this->computeMajorConstraint($version);
+        $patchTarget = $this->candidateTarget($versionSelector, $package->getName(), BumpConstraint::patch($version), $version, $bestStability);
+        $minorTarget = $this->candidateTarget($versionSelector, $package->getName(), BumpConstraint::minor($version), $version, $bestStability);
+        $majorConstraint = BumpConstraint::major($version);
         $majorTarget = $majorConstraint !== null
             ? $this->candidateTarget($versionSelector, $package->getName(), $majorConstraint, $version, $bestStability)
             : null;
@@ -165,33 +161,6 @@ final readonly class PackageResolver implements PackageResolverInterface
         }
 
         return VersionTarget::fromPackage($candidate);
-    }
-
-    /**
-     * Tilde constraint for patch-level upgrades — mirrors ShowCommand's --patch-only logic.
-     */
-    private function computePatchConstraint(string $version): string
-    {
-        $trimmed     = Preg::replace('{(\.0)+$}D', '', $version);
-        $partsNeeded = Str::startsWith($trimmed, '0') ? 4 : 3;
-
-        while (substr_count($trimmed, '.') + 1 < $partsNeeded) {
-            $trimmed .= '.0';
-        }
-
-        return '~' . $trimmed;
-    }
-
-    /**
-     * Constraint targeting the next major version — mirrors ShowCommand's --major-only logic.
-     */
-    private function computeMajorConstraint(string $version): ?string
-    {
-        if (!Preg::isMatch('{^(?P<zero_major>(?:0\.)+)?(?P<first_meaningful>\d+)\.}', $version, $match)) {
-            return null;
-        }
-
-        return '>=' . $match['zero_major'] . (((int) $match['first_meaningful']) + 1) . ',<' . self::MAJOR_UPPER_BOUND;
     }
 
     private function sourceUrl(PackageInterface $package): string

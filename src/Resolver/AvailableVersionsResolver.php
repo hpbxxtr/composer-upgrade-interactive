@@ -13,7 +13,6 @@ use Override;
 use UnexpectedValueException;
 
 use function array_map;
-use function explode;
 
 /**
  * @internal Hpbxxtr\UpgradeInteractive
@@ -38,7 +37,7 @@ final readonly class AvailableVersionsResolver implements AvailableVersionsResol
         $versionParser = new VersionParser();
 
         try {
-            $curSegments = $this->parseSegments($versionParser, $currentVersion);
+            $installed = $versionParser->normalize($currentVersion);
         } catch (UnexpectedValueException) {
             return [];
         }
@@ -61,12 +60,11 @@ final readonly class AvailableVersionsResolver implements AvailableVersionsResol
             }
 
             try {
-                $segments = $this->parseSegments($versionParser, $rawVersion);
+                // Same rules as the columns, so 0.11 → 0.12 is listed as a major upgrade there and here.
+                if (!BumpConstraint::isUpgrade($bumpType, $versionParser->normalize($rawVersion), $installed)) {
+                    continue;
+                }
             } catch (UnexpectedValueException) {
-                continue;
-            }
-
-            if (!$this->doesMatchBump($segments, $curSegments, $bumpType)) {
                 continue;
             }
 
@@ -95,31 +93,5 @@ final readonly class AvailableVersionsResolver implements AvailableVersionsResol
         );
 
         return $repositorySet;
-    }
-
-    /**
-     * @return array{int, int, int}
-     *
-     * @throws UnexpectedValueException
-     */
-    private function parseSegments(VersionParser $versionParser, string $version): array
-    {
-        $normalized = $versionParser->normalize($version);
-        $parts      = explode('.', $normalized);
-
-        return [(int) $parts[0], (int) ($parts[1] ?? 0), (int) ($parts[2] ?? 0)];
-    }
-
-    /**
-     * @param array{int, int, int} $seg
-     * @param array{int, int, int} $cur
-     */
-    private function doesMatchBump(array $seg, array $cur, BumpType $bumpType): bool
-    {
-        return match ($bumpType) {
-            BumpType::Patch => $seg[0] === $cur[0] && $seg[1] === $cur[1] && $seg[2] > $cur[2],
-            BumpType::Minor => $seg[0] === $cur[0] && $seg[1] > $cur[1],
-            BumpType::Major => $seg[0] > $cur[0],
-        };
     }
 }
